@@ -1,7 +1,7 @@
 {
-  "name": "Planly",
-  "short_name": "Planly",
-  "description": "Минималистичный планировщик дня с временной шкалой",
+  "name": "Lịch Việt",
+  "short_name": "Lịch Việt",
+  "description": "Lịch cá nhân tiếng Việt, dựa trên Planly",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "orientation": "portrait",
   "background_color": "#f2f2f7",
   "theme_color": "#17a05e",
-  "lang": "ru",
+  "lang": "vi",
   "categories": ["productivity"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

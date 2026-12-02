@@ -34,6 +34,7 @@ HEAD
 echo '<script>'; cat src/i18n.js; echo '</script>'
 grep -v '^<title>Planly</title>$' src/app.html
 cat <<'TAIL'
+<script type="module" src="src/main.js"></script>
 <script>
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   window.addEventListener('load',function(){
@@ -59,6 +60,8 @@ echo "index.html собран ($(wc -c < index.html) байт, сборка $BUI
 VER=$(date +%Y%m%d%H%M%S)
 rm -rf dist && mkdir -p dist
 cp index.html manifest.json dist/
+# module mới của Lịch Việt
+mkdir -p dist/src && cp src/main.js src/env.js dist/src/ && cp -R src/lib dist/src/lib
 # single-file variant without <html>/<head> (used for claude.ai artifacts), kept out of dist/
 mkdir -p .build
 { echo '<script>'; cat src/i18n.js; echo '</script>'; cat src/app.html; } > .build/artifact.html

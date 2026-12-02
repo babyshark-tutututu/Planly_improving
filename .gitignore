@@ -6,3 +6,7 @@ node_modules/
 .claude/
 wrangler.toml
 tools/shots/raw/
+
+# bí mật cục bộ (không bao giờ commit)
+.env
+.env.*

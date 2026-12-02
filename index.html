@@ -1896,7 +1896,7 @@ var WD=(function(){
   return out;
 })();
 var KEEP_DAYS=14;
-var BUILD='04.10 23:23'; if(BUILD.charAt(0)==='_') BUILD='dev';
+var BUILD='01.12 17:49'; if(BUILD.charAt(0)==='_') BUILD='dev';
 function isApp(){return !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));}
 var PRI=[{n:tr('Низкий'),c:'var(--gray)'},{n:tr('Средний'),c:'var(--accent)'},
          {n:tr('Высокий'),c:'var(--orange)'},{n:tr('Срочно'),c:'var(--red)'}];
@@ -4002,6 +4002,7 @@ window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').addEventLis
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 })();
 </script>
+<script type="module" src="src/main.js"></script>
 <script>
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   window.addEventListener('load',function(){

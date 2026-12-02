@@ -2,7 +2,13 @@
 const CACHE = 'planly-v1';
 const ASSETS = [
   './', './index.html', './manifest.json',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png',
+  // module Lịch Việt
+  './src/main.js', './src/env.js',
+  './src/lib/model.js', './src/lib/abbrev.js', './src/lib/parse-script.js',
+  './src/lib/parse-text.js', './src/lib/validate.js', './src/lib/scheduler.js',
+  './src/lib/history.js', './src/lib/backup.js', './src/lib/shortcuts.js',
+  './src/lib/ai/gemini.js', './src/lib/ai/ner.js'
 ];
 
 const OFFLINE_PAGE = `<!doctype html><html><head><meta charset="utf-8">

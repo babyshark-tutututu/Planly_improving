@@ -1,0 +1,122 @@
+[33mcommit 97f8ae80f0f8e33e359cf3e5f9cbd98895e40bcc[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: babyshark-tutututu <ducphatnguyen05052010@gmail.com>
+Date:   Wed Dec 2 21:28:05 2026 +0700
+
+    lam giai doan 1 them tieng viet va sao luu json tren app
+
+[33mcommit 8e19d63fb41b4508bcf6efe6b3c03c0c895882b1[m
+Author: babyshark-tutututu <ducphatnguyen05052010@gmail.com>
+Date:   Wed Dec 2 19:58:57 2026 +0700
+
+    Dựng khung dự án Lịch Việt từ Planly
+    
+    - Thêm src/main.js, src/env.js và các module rỗng trong src/lib theo kế hoạch
+    - build.sh nạp module và chép vào dist/, sw.js cache module để chạy offline
+    - tests/ chạy trong trình duyệt, docs/ có kế hoạch
+    - README tiếng Việt; giữ LICENSE MIT và README gốc của Planly
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01GrrBdNedBinw3As6v6bEdX
+
+[33mcommit ffa05c88740bde16261cc61e50c665fcea0f6ab5[m[33m ([m[1;31mupstream/main[m[33m, [m[1;31mupstream/HEAD[m[33m)[m
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Mon Oct 12 18:03:49 2026 +0300
+
+    v1.0.3
+    
+    readme fix
+
+[33mcommit 4b4565b3b36c94a1a8697b4616553b1981e06779[m[33m ([m[1;33mtag: [m[1;33mv1.0.3[m[33m)[m
+Merge: 57e3a19 0fee0ca
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Fri Oct 9 21:58:56 2026 +0300
+
+    Merge branch 'main' of https://github.com/drkokorev/Planly
+
+[33mcommit 57e3a19a9b11ea77e9e123f0f2d9d3a52738c226[m
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Sun Oct 4 23:26:19 2026 +0300
+
+    v1.0.3
+    
+    Deleting a non-empty folder now asks whether to move its tasks to the
+    main list or delete them along with it; empty folders are removed
+    without the extra step. Both outcomes are undoable and leave proper
+    tombstones for sync.
+
+[33mcommit 0fee0ca3ab31c7c0161f4d5481fb45470fcdc9e1[m
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Sun Oct 4 23:26:19 2026 +0300
+
+    Ask what to do with tasks when deleting a folder
+    
+    Deleting a non-empty folder now opens a choice: move its tasks to the
+    main list (as before) or delete them along with the folder. Empty
+    folders are removed without the extra step. Both outcomes are undoable
+    and leave proper tombstones for sync.
+
+[33mcommit c61a4c65951d43d47e3535d6cf713b050fad9f8e[m
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Sun Oct 4 21:44:23 2026 +0300
+
+    Add an Urgent priority level
+    
+    A fourth level above High, drawn with a bright red frame on the
+    timeline and in the day list, its own section in the task list and a
+    red "!" badge on the card. The note format gains the !urgent token
+    (!3 also accepted).
+
+[33mcommit 71e24d4a3867ccc4f562df8ed19e5498dded91f1[m
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Sun Oct 4 16:18:09 2026 +0300
+
+    Tasks ⇄ notes: export a folder or range, restructure, import back
+    
+    Tasks ⇄ notes: export a folder or range, restructure, import back
+    Any folder (or the whole untimed list) exports into a note in a compact
+    text format: "## 2026-10-05" opens a day, lines are "- 09:00 1h Title
+    #{Folder} !high ^id". Pressing "To tasks" in a note parses it back —
+    lines with a time land on their day, lines without one are placed into
+    the first free window, and the ^id marker makes a round trip update the
+    same tasks instead of duplicating them. Shows a summary before applying;
+    undo restores.
+
+[33mcommit 76cb19f11fbb73d7ac65f27c47e4bba157f0f857[m
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Sun Oct 4 15:45:33 2026 +0300
+
+    Unload a date range into a folder or a note
+    
+    Settings → Tools (and a button under the calendar) moves everything
+    scheduled in a chosen range back to the task list under a folder named
+    after the range, or exports it as a note grouped by day. Repeating
+    instances are detached with a skip so they don't come back; completed
+    tasks are left alone; undo restores everything.
+
+[33mcommit 25e77defc18cc6e004b14283f1a1a68e861f2369[m
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Tue Sep 29 15:15:05 2026 +0300
+
+    v1.0.2
+    
+    docker
+
+[33mcommit 003cf881b9eb3d102b0724b01bfda958ecf90d66[m
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Tue Sep 29 15:03:47 2026 +0300
+
+    v1.0.1
+    
+    bug fixes
+
+[33mcommit bed5cb7ad9eb4ac1c6778991b8af79e7ba89bc58[m[33m ([m[1;33mtag: [m[1;33mv1.0.0[m[33m)[m
+Author: drkokorev_mac <drkokorev@gmail.com>
+Date:   Fri Sep 18 11:39:13 2026 +0300
+
+    v1.0.0
+    
+    Planly — a minimalist day planner that lives in your browser.
+    Timeline and list day views, repeating tasks, month calendar, tasks in
+    folders with priorities, notes, archive, optional code-based sync
+    (Cloudflare Pages + KV or self-hosted), six UI languages, light/dark
+    themes with seven accent colors. See docs/RELEASE_NOTES_1.0.0.md.

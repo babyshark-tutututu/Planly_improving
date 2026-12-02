@@ -385,7 +385,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <button data-m="scale" class="on" aria-label="Временная шкала" data-i18n-aria="Временная шкала"><svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="8" y="4.5" width="12" height="6" rx="2"/><rect x="8" y="13.5" width="8.5" height="6" rx="2"/></svg></button>
         <button data-m="list" aria-label="Список" data-i18n-aria="Список"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
       </div>
-      <button class="ib" id="bQuick" aria-label="Nhập nhanh"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15v6M14 18h6"/></svg></button>
+      <button class="ib" id="bQuick" aria-label="Thêm một việc"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
       <button class="ib" id="bSet1" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="striprow">
@@ -457,7 +457,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
     <div class="scroll" id="archive"></div>
   </section>
 
-  <button class="fab" id="fab" aria-label="Новое дело" data-i18n-aria="Новое дело"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="fab" id="fab" aria-label="Nhập nhanh"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 
   <nav class="tabbar">
     <button class="tab on" data-view="day">
@@ -2565,15 +2565,12 @@ function addDrafts(drafts){
   return n;
 }
 window.LichVietApp={openSheet:openSheet,closeSheet:closeSheet,toast:toast,addDrafts:addDrafts};
-$('#bQuick').addEventListener('click',function(){
-  if(window.LichViet&&window.LichViet.openQuick) window.LichViet.openQuick();
-  else toast('Đang tải, thử lại sau một giây');
-});
+$('#bQuick').addEventListener('click',openOneTask);
 $('#bSet2').addEventListener('click',openSettings);
 $('#bSet3').addEventListener('click',openSettings);
 $('#bSet4').addEventListener('click',openSettings);
-$('#fab').addEventListener('click',function(){
-  if(S.view==='notes'){ newNote(); return; }
+/* Lịch Việt: nút + to ở giữa mở Nhập nhanh; nút nhỏ trên đầu (bQuick) mở "Việc mới" từng việc như Planly cũ */
+function openOneTask(){
   if(S.view==='list'){
     var f=(S.folderSel!=='all'&&S.folderSel!=='none')?S.folderSel:null;
     openEditor(null,{folder:f});
@@ -2582,6 +2579,11 @@ $('#fab').addEventListener('click',function(){
     var st=slotStarts(S.date,S.settings.dur,null,1);
     openEditor(null,{date:S.date,start:st.length?st[0]:Math.max(dayMin(),Math.round(nowMin()/15)*15)});
   }
+}
+$('#fab').addEventListener('click',function(){
+  if(S.view==='notes'){ newNote(); return; }
+  if(window.LichViet&&window.LichViet.openQuick) window.LichViet.openQuick();
+  else openOneTask();
 });
 
 /* ---------- swipe between days ---------- */

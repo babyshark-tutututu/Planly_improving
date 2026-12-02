@@ -38,6 +38,27 @@ function addCSS() {
 // Chống chèn HTML lạ từ chữ người dùng gõ: '<' thành '&lt;' ...
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pad = n => String(n).padStart(2, '0');
+// Ngày hiện kiểu Việt Nam dd/mm/yy. Ô nhập là ô chữ thường (không dùng type="date"
+// vì ô ngày của trình duyệt hiện theo vùng của máy, có máy ra mm/dd/yy).
+// '2026-12-05' → '05/12/26'
+const showDate = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '';
+// '5/12', '05/12/26', '5/12/2026' → '2026-12-05'; trống → null; sai → undefined
+function readDate(txt) {
+  const t = txt.trim();
+  if (!t) return null;
+  const m = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?$/.exec(t);
+  if (!m) return undefined;
+  const y = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : new Date().getFullYear();
+  const d = new Date(y, Number(m[2]) - 1, Number(m[1]));
+  if (d.getDate() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1) return undefined;   // chặn 31/2
+  return y + '-' + pad(m[2]) + '-' + pad(m[1]);
+}
+// '17:00', '17h', '17h30', '9' → {hour, minute}; sai → null
+function readTime(txt) {
+  const m = /^(\d{1,2})(?:[:h](\d{1,2})?)?$/i.exec(txt.trim());
+  return m ? { hour: Number(m[1]), minute: m[2] ? Number(m[2]) : 0 } : null;
+}
+
 const THU = ['', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy', 'Chủ nhật'];
 
 let mode = 'text';     // 'script' hoặc 'text'
@@ -58,14 +79,15 @@ function rowHTML(d, i) {
     <div class="raw">${esc(d.raw)}</div>
     <label class="full">Việc<input data-k="title" value="${esc(f.title)}"></label>
     ${f.repeat ? `<div class="nh-rep">${rep} · lịch cố định</div>`
-               : `<label>Ngày<input type="date" data-k="date" value="${f.date || ''}"></label>`}
-    <label>Giờ<input type="time" data-k="time" value="${time}"></label>
+               : `<label>Ngày<input data-k="date" inputmode="numeric" placeholder="dd/mm/yy" value="${showDate(f.date)}"></label>`}
+    <label>Giờ<input data-k="time" inputmode="numeric" placeholder="hh:mm" value="${time}"></label>
     <label>Thời lượng (phút)<input type="number" min="5" step="5" data-k="dur" value="${f.dur ?? ''}" placeholder="mặc định"></label>
     <label>Ưu tiên<select data-k="pri">
       <option value="1" ${f.pri === 1 ? 'selected' : ''}>p1 Cao</option>
       <option value="2" ${f.pri === 2 ? 'selected' : ''}>p2 Vừa</option>
       <option value="3" ${f.pri === 3 ? 'selected' : ''}>p3 Thấp</option></select></label>
-    <label class="full">Hạn chót<input type="datetime-local" data-k="deadline" value="${f.deadline || ''}"></label>
+    <label class="full">Hạn chót<input data-k="deadline" inputmode="numeric" placeholder="dd/mm/yy hh:mm"
+      value="${f.deadline ? showDate(f.deadline.slice(0, 10)) + ' ' + f.deadline.slice(11, 16) : ''}"></label>
     <label class="nh-chk"><input type="checkbox" data-k="untilDone" ${f.untilDone ? 'checked' : ''}>Làm đến khi xong</label>
     ${d.errors.map(m => `<div class="nh-msg e">✕ ${esc(m)}</div>`).join('')}
     ${d.needsConfirm.map(m => `<div class="nh-msg a">? ${esc(m)}</div>`).join('')}
@@ -81,19 +103,31 @@ function onEdit(e, box) {
   const d = drafts[Number(row.dataset.i)], f = d.fields;
   if (k === 'ok') { d.ok = el.checked; return; }
   if (k === 'title') f.title = el.value;
-  if (k === 'date') f.date = el.value || null;
+  const bad = [];                                       // ô gõ sai định dạng
+  if (k === 'date') { const v = readDate(el.value); if (v === undefined) bad.push('ngày phải dạng dd/mm/yy'); else f.date = v; }
   if (k === 'time') {
-    if (el.value) { const [h, m] = el.value.split(':'); f.hour = Number(h); f.minute = Number(m); }
-    else { f.hour = null; f.minute = null; }
+    if (!el.value.trim()) { f.hour = null; f.minute = null; }
+    else { const c = readTime(el.value); if (c) { f.hour = c.hour; f.minute = c.minute; } else bad.push('giờ phải dạng hh:mm'); }
   }
   if (k === 'dur') f.dur = el.value ? Number(el.value) : null;
   if (k === 'pri') f.pri = Number(el.value);
-  if (k === 'deadline') f.deadline = el.value || null;
+  if (k === 'deadline') {
+    const [dPart = '', tPart = ''] = el.value.trim().split(/\s+/);
+    const day = readDate(dPart), c = tPart ? readTime(tPart) : { hour: 23, minute: 59 };
+    if (!dPart) f.deadline = null;
+    else if (day && c) f.deadline = day + 'T' + pad(c.hour) + ':' + pad(c.minute);
+    else bad.push('hạn phải dạng dd/mm/yy hh:mm');
+  }
   if (k === 'untilDone') f.untilDone = el.checked;
   d.errors = []; d.needsConfirm = []; d.ok = false;   // kiểm tra lại từ đầu
   validate(d, new Date());
-  if (k !== 'title') {                                 // ô chữ thì khỏi vẽ lại để không mất con trỏ
-    row.outerHTML = rowHTML(d, Number(row.dataset.i));
+  d.errors.push(...bad);
+  if (bad.length) {                                    // gõ sai: giữ nguyên chữ đã gõ để sửa tiếp, báo lỗi
+    row.className = 'nh-row err';
+    window.LichVietApp.toast(bad[0]);
+  } else if (k !== 'title') {                                 // ô chữ thì khỏi vẽ lại để không mất con trỏ
+    // Vẽ lại hàng ở lượt sau: thay hàng ngay lúc này làm ô đang gõ mất focus và bắn thêm sự kiện change.
+    setTimeout(() => { if (row.isConnected) row.outerHTML = rowHTML(d, Number(row.dataset.i)); }, 0);
   } else {
     row.className = 'nh-row ' + (d.errors.length ? 'err' : d.needsConfirm.length ? 'ask' : '');
   }

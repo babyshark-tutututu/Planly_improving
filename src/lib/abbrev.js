@@ -10,6 +10,7 @@ export const DEFAULT_ABBREV = [
   { from: 'vh', to: 'sân Vĩnh Hiệp', enabled: true },
   { from: 'đtai', to: 'đề tài', enabled: true },
   { from: 'mk', to: 'Minh Khôi', enabled: true },
+  { from: 'mkhoi', to: 'Minh Khôi', enabled: true },
   { from: 'xh', to: 'Xuân Hiếu', enabled: true },
   { from: 'trg', to: 'trường', enabled: true },
   { from: 'đt', to: 'điện thoại', enabled: true },

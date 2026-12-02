@@ -807,3 +807,29 @@ tests.push(
     }
   }
 );
+
+// ---------- Lỗi thật ông gặp ngày 02/12 ----------
+tests.push(
+  {
+    name: 'Lỗi thật: giờ gõ liền 19h30 + "khoảng 2h"',
+    run: () => {
+      const r = parseText('t6 19h30 đi đcau với mkhoi ở vh khoảng 2h', NOW);
+      checkValid(r, textFields({ date: '2026-12-04', hour: 19, minute: 30,
+        title: 'đi đánh cầu với Minh Khôi ở sân Vĩnh Hiệp', dur: 120 }));
+    }
+  },
+  {
+    name: 'Text: giờ gõ liền dạng 19h và 7:15',
+    run: () => {
+      checkValid(parseText('mai 19h học', NOW), textFields({ hour: 19, minute: 0, title: 'học' }));
+      checkValid(parseText('mai 7:15 học', NOW), textFields({ hour: 7, minute: 15, title: 'học' }));
+    }
+  },
+  {
+    name: 'Text: "cỡ 45p" và "tầm 1h" bỏ chữ đệm',
+    run: () => {
+      checkValid(parseText('mai 9 30 đọc sách cỡ 45p', NOW), textFields({ dur: 45 }));
+      checkValid(parseText('mai 9 30 đọc sách tầm 1h p3', NOW), textFields({ dur: 60, pri: 3 }));
+    }
+  }
+);

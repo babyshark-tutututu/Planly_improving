@@ -24,12 +24,19 @@ function readDate(tok, now) {
 }
 
 const isNum = s => /^\d{1,2}$/.test(s);
+// Giờ gõ liền một chữ: '19h30', '19h', '19:30' → {hour, minute}; không phải → null
+const joinedClock = s => {
+  const m = /^(\d{1,2})(?:h|:)(\d{1,2})?$/i.exec(s || '');
+  return m ? { hour: Number(m[1]), minute: m[2] ? Number(m[2]) : 0 } : null;
+};
+// Chữ đệm hay đứng trước thời lượng: "khoảng 2h", "cỡ 45p" → bỏ đi, không tính vào tên việc
+const FILLER = ['khoảng', 'khoang', 'cỡ', 'co', 'tầm', 'tam', 'chừng', 'trong'];
 
 /** Dòng có đúng khung không (đúng thì đọc tại máy, khỏi gọi AI). */
 export function isFramed(line, now = new Date()) {
   const w = line.trim().split(/\s+/);
   if (w.length < 3) return false;
-  return readDate(w[0], now) !== undefined && (w[1] === '-' || isNum(w[1]));
+  return readDate(w[0], now) !== undefined && (w[1] === '-' || isNum(w[1]) || !!joinedClock(w[1]));
 }
 
 /** Đọc MỘT dòng, trả về một bản nháp (xem newDraft trong model.js). */
@@ -49,6 +56,8 @@ export function parseText(line, now = new Date(), abbrevDict = DEFAULT_ABBREV) {
   if (w[i] === '-') {
     i++;
     if (w[i] === '-') i++;
+  } else if (joinedClock(w[i])) {           // '19h30' gõ liền
+    const c = joinedClock(w[i]); f.hour = c.hour; f.minute = c.minute; i++;
   } else if (isNum(w[i] || '')) {
     f.hour = Number(w[i]); i++;
     if (isNum(w[i] || '')) { f.minute = Number(w[i]); i++; }
@@ -86,7 +95,11 @@ export function parseText(line, now = new Date(), abbrevDict = DEFAULT_ABBREV) {
     }
 
     const dur = duration(last);
-    if (dur !== null && f.dur === null) { f.dur = dur; rest.pop(); continue; }
+    if (dur !== null && f.dur === null) {
+      f.dur = dur; rest.pop();
+      if (rest.length && FILLER.includes(rest[rest.length - 1].toLowerCase())) rest.pop();
+      continue;
+    }
 
     break;   // chữ lạ → phần còn lại là tên việc
   }

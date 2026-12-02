@@ -477,15 +477,14 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
 var $=function(s,r){return (r||document).querySelector(s);},
     $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
 /* ---------- язык ---------- */
-var LANGS=[['ru','Русский','ru-RU'],['en','English','en-US'],['es','Español','es-ES'],['de','Deutsch','de-DE'],['zh','中文','zh-CN'],['hi','हिन्दी','hi-IN']];
+var LANGS=[['vi','Tiếng Việt','vi-VN'],['ru','Русский','ru-RU'],['en','English','en-US'],['es','Español','es-ES'],['de','Deutsch','de-DE'],['zh','中文','zh-CN'],['hi','हिन्दी','hi-IN']];
 var L=(typeof PLANLY_I18N!=='undefined')?PLANLY_I18N:{};
 function detectLang(){
   var saved=null;
   try{ var r=JSON.parse(localStorage.getItem('planly.v1')||'null'); saved=r&&r.settings&&r.settings.lang; }catch(e){}
   if(saved&&saved!=='auto') return saved;
   var nav=((navigator.languages&&navigator.languages[0])||navigator.language||'en').slice(0,2).toLowerCase();
-  for(var i=0;i<LANGS.length;i++) if(LANGS[i][0]===nav) return nav;
-  return 'en';
+  return 'vi';   // Lịch Việt: mặc định tiếng Việt (đổi được trong Cài đặt)
 }
 var LANG=detectLang(), LOCALE='en-US';
 LANGS.forEach(function(x){ if(x[0]===LANG) LOCALE=x[2]; });
@@ -600,7 +599,12 @@ function normalize(t){
     start:(typeof t.start==='number')?t.start:null,dur:t.dur||S.settings.dur||60,
     pri:Math.max(0,Math.min(URGENT,(typeof t.pri==='number')?t.pri:1)),done:!!t.done,
     doneAt:t.done?(t.doneAt||Date.now()):null,folder:t.folder||null,upd:t.upd||0,seriesId:t.seriesId||null,
-    ord:(typeof t.ord==='number')?t.ord:0};
+    ord:(typeof t.ord==='number')?t.ord:0,
+    /* Lịch Việt: trường thêm (giai đoạn 1); việc cũ tự nhận giá trị mặc định */
+    kind:(t.kind==='fixed')?'fixed':'flexible',
+    deadline:(typeof t.deadline==='string'&&t.deadline)?t.deadline:null,
+    untilDone:!!t.untilDone,
+    status:t.done?'done':((t.status==='doing')?'doing':'todo')};
 }
 
 /* ---------- utils ---------- */
@@ -661,7 +665,7 @@ function folderName(id){var f=folderById(id);return f?f.name:'';}
 function inFolder(t,sel){return sel==='all'?true:(sel==='none'?!t.folder:t.folder===sel);}
 function backlogIn(sel){return backlogList().filter(function(t){return inFolder(t,sel);});}
 function archiveList(){return S.tasks.filter(function(t){return t.done;}).sort(function(a,b){return (b.doneAt||0)-(a.doneAt||0);});}
-function setDone(t,v){ t.done=!!v; t.doneAt=v?Date.now():null; }
+function setDone(t,v){ t.done=!!v; t.doneAt=v?Date.now():null; t.status=v?'done':'todo'; }
 function purgeArchive(){
   var edge=Date.now()-KEEP_DAYS*864e5, before=S.tasks.length;
   S.tasks=S.tasks.filter(function(t){return !(t.done&&(t.doneAt||0)<edge);});
@@ -2123,7 +2127,7 @@ function openEditor(task,pre){
 function openSettings(){
   var st=S.settings;
   var sh=openSheet(
-    '<div class="sh-h"><button class="tb" id="sClose">'+tr('Закрыть')+'</button><div class="t">Planly</div><span class="tb r"></span></div>'+
+    '<div class="sh-h"><button class="tb" id="sClose">'+tr('Закрыть')+'</button><div class="t">Lịch Việt</div><span class="tb r"></span></div>'+
     '<div class="sh-b">'+
       '<div class="hint">'+tr('Тема')+'</div>'+
       '<div class="seg" id="sTheme">'+
@@ -2152,11 +2156,12 @@ function openSettings(){
         '<button class="tb r" id="sUnload">'+tr('Открыть')+'</button></div></div>'+
       '<div class="hint">'+tr('Резервная копия')+'</div>'+
       '<div class="card">'+
-        '<div class="row"><span class="lbl">'+tr('Скопировать резервную копию')+'</span><button class="tb r" id="sExp">'+tr('Копировать')+'</button></div>'+
-        '<div class="row"><span class="lbl">'+tr('Вставить из буфера')+'</span><button class="tb r" id="sImp">'+tr('Вставить')+'</button></div>'+
+        '<div class="row"><span class="lbl">'+tr('Xuất ra file JSON')+'</span><button class="tb r" id="sExp">'+tr('Xuất')+'</button></div>'+
+        '<div class="row"><span class="lbl">'+tr('Nhập từ file JSON')+'</span><button class="tb r" id="sImp">'+tr('Nhập')+'</button></div>'+
+        '<input type="file" id="sImpFile" accept=".json,application/json" hidden>'+
       '</div>'+
       '<button class="danger" id="sWipe">'+tr('Удалить все данные')+'</button>'+
-      '<div class="hint" style="text-align:center;padding-top:6px">Planly · '+tr('сборка')+' '+esc(BUILD)+'<br>'+
+      '<div class="hint" style="text-align:center;padding-top:6px">Lịch Việt · '+tr('сборка')+' '+esc(BUILD)+'<br>'+
         (isApp()?tr('Запущено как приложение'):tr('Запущено как вкладка браузера'))+'</div>'+
     '</div>');
   function syncVals(){
@@ -2192,23 +2197,43 @@ function openSettings(){
     syncVals(); save(); render();
   });});
   $('#sUnload',sh).addEventListener('click',function(){ closeSheet(); openUnload(); });
+  /* Lịch Việt: sao lưu ra file .json và nhập lại từ file (thay cho bộ nhớ tạm) */
   $('#sExp',sh).addEventListener('click',function(){
-    var txt=JSON.stringify({tasks:S.tasks,settings:S.settings});
-    if(navigator.clipboard&&navigator.clipboard.writeText)
-      navigator.clipboard.writeText(txt).then(function(){toast(tr('Копия в буфере обмена'));},function(){toast(tr('Не удалось скопировать'));});
-    else toast(tr('Не удалось скопировать'));
+    var data={app:'lich-viet',version:1,exportedAt:new Date().toISOString(),
+      tasks:S.tasks,folders:S.folders,notes:S.notes,series:S.series,settings:S.settings};
+    var name='lich-viet-'+todayISO()+'.json';
+    var blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+    try{
+      var f=(typeof File==='function')?new File([blob],name,{type:'application/json'}):null;
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+        navigator.share({files:[f],title:name}).then(function(){toast(tr('Đã xuất file'));},function(){});
+        return;
+      }
+    }catch(e){}
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    toast(tr('Đã xuất file'));
   });
-  $('#sImp',sh).addEventListener('click',function(){
-    if(!(navigator.clipboard&&navigator.clipboard.readText)){toast(tr('Браузер не даёт читать буфер'));return;}
-    navigator.clipboard.readText().then(function(txt){
+  $('#sImp',sh).addEventListener('click',function(){ $('#sImpFile',sh).click(); });
+  $('#sImpFile',sh).addEventListener('change',function(){
+    var file=this.files&&this.files[0]; if(!file) return;
+    var rd=new FileReader();
+    rd.onload=function(){
       try{
-        var d=JSON.parse(txt);
+        var d=JSON.parse(rd.result);
         if(!d||!Array.isArray(d.tasks))throw 0;
+        if(!confirm(tr('Thay toàn bộ dữ liệu hiện tại bằng file này?')))return;
         snapshot(); S.tasks=d.tasks.map(normalize);
+        if(Array.isArray(d.folders)){S.folders=d.folders.filter(function(f){return f&&f.id&&f.name;});normFolders();}
+        if(Array.isArray(d.notes))S.notes=d.notes.map(normalizeNote);
+        if(Array.isArray(d.series))S.series=d.series.map(normalizeSeries);
         if(d.settings)S.settings=Object.assign({},DEF,d.settings);
         save();applyTheme();render();closeSheet();toast(tr('Данные восстановлены'),true);
-      }catch(e){toast(tr('В буфере не копия Planly'));}
-    },function(){toast(tr('Нет доступа к буферу'));});
+      }catch(e){toast(tr('File không phải bản sao lưu Lịch Việt'));}
+    };
+    rd.onerror=function(){toast(tr('Không đọc được file'));};
+    rd.readAsText(file);
   });
   $('#sWipe',sh).addEventListener('click',function(){
     if(!confirm(tr('Удалить все дела и настройки?')))return;
@@ -2598,6 +2623,8 @@ if(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: s
 if(!localStorage.getItem(KEY)) seed();
 translateStatic();
 load();
+/* Lịch Việt: xin trình duyệt giữ dữ liệu lâu dài (iOS có thể xóa dữ liệu web ít dùng) */
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 buildShadow();
 loadSync();
 purgeArchive();

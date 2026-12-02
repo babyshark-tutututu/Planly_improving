@@ -6,22 +6,22 @@ cd "$(dirname "$0")"
 {
 cat <<'HEAD'
 <!doctype html>
-<html lang="ru">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="description" content="Planly — минималистичный планировщик дня с временной шкалой.">
+<meta name="description" content="Lịch Việt: lịch cá nhân tiếng Việt.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f2f2f7">
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Planly">
+<meta name="apple-mobile-web-app-title" content="Lịch Việt">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<title>Planly</title>
+<title>Lịch Việt</title>
 <style>
   html{-webkit-text-size-adjust:100%}
   body{margin:0;background:#f2f2f7;color-scheme:light dark;font:14px system-ui}

@@ -303,6 +303,9 @@ body.reorder .list{min-height:44px;outline:1px dashed var(--sep);outline-offset:
 body.note-open .tabbar{display:none}
 .tabbar{display:flex;border-top:.5px solid var(--sep);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(20px);padding-bottom:var(--sb)}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;color:var(--text-3);font-size:10.5px;min-width:0}
+/* Lịch Việt: nút Ghi lỗi nhỏ, chỉ có icon, nép sát mép phải */
+#tabLoi{flex:none;width:26px;justify-content:center;padding:8px 6px 6px 0;opacity:.7}
+#tabLoi svg{width:16px;height:16px}
 .tab svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--accent)}
 .fab{position:absolute;right:18px;bottom:calc(66px + var(--sb) + 14px);width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px var(--accent-line);transition:transform .12s;z-index:15}
@@ -382,6 +385,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <button data-m="scale" class="on" aria-label="Временная шкала" data-i18n-aria="Временная шкала"><svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="8" y="4.5" width="12" height="6" rx="2"/><rect x="8" y="13.5" width="8.5" height="6" rx="2"/></svg></button>
         <button data-m="list" aria-label="Список" data-i18n-aria="Список"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
       </div>
+      <button class="ib" id="bQuick" aria-label="Nhập nhanh"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15v6M14 18h6"/></svg></button>
       <button class="ib" id="bSet1" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="striprow">
@@ -467,6 +471,10 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
     </button>
     <button class="tab" data-view="arch">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4"/></svg><span data-i18n="Архив">Архив</span>
+    </button>
+    <!-- Lịch Việt: ô Ghi lỗi (không phải màn hình, bấm vào bật tờ notepad nhỏ, xem src/lib/ghiloi.js) -->
+    <button class="tab" id="tabLoi" aria-label="Ghi lỗi">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
     </button>
   </nav>
 </div>
@@ -589,7 +597,8 @@ function normalizeSeries(x){
   return {id:x.id||uid(),title:x.title||'',note:x.note||'',start:(typeof x.start==='number')?x.start:9*60,
     dur:x.dur||60,pri:(typeof x.pri==='number')?x.pri:1,folder:x.folder||null,
     kind:x.kind==='week'?'week':'daily',days:Array.isArray(x.days)?x.days.slice():[],
-    from:x.from||todayISO(),skip:x.skip||{},ruleUpd:x.ruleUpd||0,upd:x.upd||0};
+    from:x.from||todayISO(),skip:x.skip||{},ruleUpd:x.ruleUpd||0,upd:x.upd||0,
+    until:x.until||null,fixed:!!x.fixed};   /* Lịch Việt: until = ngày dừng lặp, fixed = lịch cố định */
 }
 function seriesById(id){for(var i=0;i<S.series.length;i++)if(S.series[i].id===id)return S.series[i];return null;}
 function normalizeNote(x){return {id:x.id||uid(),title:x.title||'',body:x.body||'',upd:x.upd||0};}
@@ -726,6 +735,7 @@ function slotStarts(date,dur,skip,limit){
 var WINDOW_AHEAD=35;
 function seriesMatches(sr,iso){
   if(iso<sr.from) return false;
+  if(sr.until&&iso>sr.until) return false;
   if(sr.kind==='daily') return true;
   var wd=(fromISO(iso).getDay()+6)%7;
   return (sr.days||[]).indexOf(wd)>=0;
@@ -741,7 +751,7 @@ function repLabel(sr){
 }
 function instanceFor(sr,iso){
   return normalize({id:sr.id+'@'+iso,title:sr.title,note:sr.note,date:iso,start:sr.start,dur:sr.dur,
-    pri:sr.pri,folder:sr.folder,seriesId:sr.id});
+    pri:sr.pri,folder:sr.folder,seriesId:sr.id,kind:sr.fixed?'fixed':'flexible'});
 }
 /* создаёт недостающие экземпляры серий в окне [вчера … +35 дней] (или до указанной даты) */
 function ensureOccurrences(untilIso){
@@ -2515,7 +2525,10 @@ function focusDay(){
   scrollToTime(m,false);
 }
 
-$$('.tab').forEach(function(b){b.addEventListener('click',function(){setView(b.dataset.view);});});
+$$('.tab').forEach(function(b){b.addEventListener('click',function(){ if(b.dataset.view) setView(b.dataset.view); });});
+$('#tabLoi').addEventListener('click',function(){
+  if(window.LichViet&&window.LichViet.openBugNote) window.LichViet.openBugNote();
+});
 $('#modeSeg').addEventListener('click',function(e){
   var b=e.target.closest('button'); if(b) setMode(b.dataset.m);
 });
@@ -2526,6 +2539,36 @@ $('#bPrev').addEventListener('click',function(){goDay(addDays(S.date,-1));});
 $('#bNext').addEventListener('click',function(){goDay(addDays(S.date,1));});
 $('#bToday').addEventListener('click',function(){goDay(todayISO());focusDay();});
 $('#bSet1').addEventListener('click',openSettings);
+
+/* ---------- Lịch Việt: cầu nối cho ô Nhập nhanh (src/lib/nhap.js) ---------- */
+/* p1 cao, p2 vừa, p3 thấp  →  mức của Planly: 2 Cao, 1 Vừa, 0 Thấp */
+var PRI_FROM_P={1:2,2:1,3:0};
+function addDrafts(drafts){
+  var n=0;
+  snapshot();
+  drafts.forEach(function(d){
+    var f=d.fields;
+    var start=(f.hour!=null)?f.hour*60+(f.minute||0):null;
+    var dur=f.dur||S.settings.dur||60, pri=PRI_FROM_P[f.pri]!=null?PRI_FROM_P[f.pri]:1;
+    if(f.repeat){
+      /* lịch lặp → chuỗi (series) của Planly; days: thứ Hai = 0 … Chủ nhật = 6 */
+      S.series.push(normalizeSeries({id:uid(),title:f.title,start:start==null?9*60:start,dur:dur,pri:pri,
+        kind:f.repeat.freq==='daily'?'daily':'week',days:f.repeat.weekday?[f.repeat.weekday-1]:[],
+        from:todayISO(),until:f.repeat.until,fixed:true}));
+    }else{
+      S.tasks.push(normalize({id:uid(),title:f.title,date:f.date,start:f.date?start:null,dur:dur,pri:pri,
+        deadline:f.deadline,untilDone:f.untilDone,kind:d.kind}));
+    }
+    n++;
+  });
+  ensureOccurrences(); save(); render();
+  return n;
+}
+window.LichVietApp={openSheet:openSheet,closeSheet:closeSheet,toast:toast,addDrafts:addDrafts};
+$('#bQuick').addEventListener('click',function(){
+  if(window.LichViet&&window.LichViet.openQuick) window.LichViet.openQuick();
+  else toast('Đang tải, thử lại sau một giây');
+});
 $('#bSet2').addEventListener('click',openSettings);
 $('#bSet3').addEventListener('click',openSettings);
 $('#bSet4').addEventListener('click',openSettings);

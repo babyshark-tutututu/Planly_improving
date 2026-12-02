@@ -1,18 +1,809 @@
-// Ví dụ lấy từ mục 6.1 kế hoạch. Bỏ "todo: true" khi làm xong bộ đọc.
-import { parseScript } from '../src/lib/parse-script.js';
-import { parseText } from '../src/lib/parse-text.js';
+import { parseScript, parseScriptLines } from '../src/lib/parse-script.js';
+import { parseText, parseTextLines } from '../src/lib/parse-text.js';
+import { expand } from '../src/lib/abbrev.js';
 
 const NOW = new Date('2026-12-01T16:00:00+07:00'); // thứ Ba 01/12/2026
 
+function normalize(value) {
+  if (Array.isArray(value)) return value.map(normalize);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.keys(value).sort().map(key => [key, normalize(value[key])])
+    );
+  }
+  return value;
+}
+
+function eq(thuc, mong, ten) {
+  const actual = JSON.stringify(normalize(thuc));
+  const expected = JSON.stringify(normalize(mong));
+  if (actual !== expected) {
+    throw new Error(`${ten}: mong ${expected}, ra ${actual}`);
+  }
+}
+
+function checkShape(result) {
+  eq(result !== null && typeof result === 'object', true, 'kết quả là object');
+  eq(typeof result.source, 'string', 'kiểu source');
+  eq(typeof result.raw, 'string', 'kiểu raw');
+  eq(['fixed', 'flexible'].includes(result.kind), true, 'kind hợp lệ');
+  eq(result.fields !== null && typeof result.fields === 'object', true, 'fields');
+  eq(Array.isArray(result.needsConfirm), true, 'needsConfirm là mảng');
+  eq(Array.isArray(result.errors), true, 'errors là mảng');
+
+  for (const key of ['needsConfirm', 'errors']) {
+    eq(result[key].every(item => typeof item === 'string'), true, `${key} chứa chuỗi`);
+  }
+
+  const f = result.fields;
+  for (const key of [
+    'date', 'hour', 'minute', 'title', 'dur',
+    'pri', 'deadline', 'untilDone', 'repeat', 'tags'
+  ]) {
+    eq(Object.prototype.hasOwnProperty.call(f, key), true, `fields có ${key}`);
+  }
+
+  eq(typeof f.title, 'string', 'kiểu title');
+  eq([1, 2, 3].includes(f.pri), true, 'pri hợp lệ');
+  eq(typeof f.untilDone, 'boolean', 'kiểu untilDone');
+  eq(Array.isArray(f.tags), true, 'tags là mảng');
+  eq(f.tags.every(tag => typeof tag === 'string'), true, 'tags chứa chuỗi');
+}
+
+function checkFields(result, expected, kind = 'flexible') {
+  checkShape(result);
+  eq(result.kind, kind, 'kind');
+  for (const [key, value] of Object.entries(expected)) {
+    eq(result.fields[key], value, `fields.${key}`);
+  }
+}
+
+function checkValid(result, expected, kind = 'flexible') {
+  checkFields(result, expected, kind);
+  eq(result.errors, [], 'errors');
+}
+
+function checkError(result, kind = 'flexible') {
+  checkShape(result);
+  eq(result.kind, kind, 'kind');
+  eq(result.errors.length > 0, true, 'có lỗi cú pháp hoặc dữ liệu');
+}
+
+function textFields(overrides = {}) {
+  return {
+    date: '2026-12-02',
+    hour: 9,
+    minute: 30,
+    title: 'đọc sách',
+    dur: null,
+    pri: 2,
+    deadline: null,
+    untilDone: false,
+    repeat: null,
+    tags: [],
+    ...overrides
+  };
+}
+
+function scriptFields(overrides = {}) {
+  return {
+    date: null,
+    hour: null,
+    minute: null,
+    title: 'Đọc sách',
+    dur: null,
+    pri: 2,
+    deadline: null,
+    untilDone: false,
+    repeat: null,
+    tags: [],
+    ...overrides
+  };
+}
+
 export const tests = [
-  { name: 'Khung module nạp được', run: () => {
-      if (typeof parseScript !== 'function' || typeof parseText !== 'function') throw new Error('thiếu hàm');
-  } },
-  { name: 'Script: "- Lý 45m @every t5 19h #hoc" → lịch cố định thứ Năm 19:00', todo: true },
-  { name: 'Script: dòng sai cú pháp được tô đỏ, không bị bỏ', todo: true },
-  { name: 'Text: "mai 9 30 làm bcao 1h p1 hạn 17h" → 02/12 09:30, 60p, p1, hạn 17:00', todo: true },
-  { name: 'Text: "t5 19 00 học lý 45p" → 03/12 19:00, 45p', todo: true },
-  { name: 'Text: "hn 10 00 làm bài ?" → đến khi xong, hỏi thời lượng', todo: true },
-  { name: 'Text: "- - - đọc sách 30p p3" → chưa có giờ', todo: true },
-  { name: 'Text: "mai 3 00 họp nhóm" → cần xác nhận (giờ sáng sớm)', todo: true },
+  {
+    name: 'Text: báo cáo ngày mai, thời lượng, ưu tiên và hạn cùng ngày',
+    run: () => {
+      const r = parseText('mai 9 30 làm bcao 1h p1 hạn 17h', NOW);
+      checkValid(r, textFields({
+        title: 'làm báo cáo',
+        dur: 60,
+        pri: 1,
+        deadline: '2026-12-02T17:00'
+      }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: thứ Năm gần nhất và ưu tiên mặc định',
+    run: () => {
+      const r = parseText('t5 19 00 học lý 45p', NOW);
+      checkValid(r, textFields({
+        date: '2026-12-03',
+        hour: 19,
+        minute: 0,
+        title: 'học lý',
+        dur: 45
+      }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: dấu hỏi cuối dòng yêu cầu xác nhận thời lượng',
+    run: () => {
+      const r = parseText('hn 10 00 làm bài ?', NOW);
+      checkValid(r, textFields({
+        date: '2026-12-01',
+        hour: 10,
+        minute: 0,
+        title: 'làm bài',
+        untilDone: true
+      }));
+      eq(r.needsConfirm.some(s => s.includes('thời lượng')), true, 'xác nhận thời lượng');
+    }
+  },
+  {
+    name: 'Text: chưa có ngày giờ, thời lượng 30 phút và ưu tiên thấp',
+    run: () => {
+      const r = parseText('- - - đọc sách 30p p3', NOW);
+      checkValid(r, textFields({
+        date: null,
+        hour: null,
+        minute: null,
+        dur: 30,
+        pri: 3
+      }));
+    }
+  },
+  {
+    name: 'Text: mốt và thời lượng dạng phút m',
+    run: () => {
+      const r = parseText('mốt 18 15 chạy bộ 45m p2', NOW);
+      checkValid(r, textFields({
+        date: '2026-12-03',
+        hour: 18,
+        minute: 15,
+        title: 'chạy bộ',
+        dur: 45
+      }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: thứ Ba phải là tuần sau, không phải hôm nay',
+    run: () => {
+      const r = parseText('t3 9 30 đọc sách', NOW);
+      checkValid(r, textFields({ date: '2026-12-08' }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: thứ Hai gần nhất sau hôm nay',
+    run: () => {
+      const r = parseText('t2 9 30 đọc sách', NOW);
+      checkValid(r, textFields({ date: '2026-12-07' }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: Chủ nhật gần nhất sau hôm nay',
+    run: () => {
+      const r = parseText('cn 9 30 đọc sách', NOW);
+      checkValid(r, textFields({ date: '2026-12-06' }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: ngày tháng cụ thể và thời lượng một giờ rưỡi',
+    run: () => {
+      const r = parseText('5/12 14 05 ôn toán 1h30 p1', NOW);
+      checkValid(r, textFields({
+        date: '2026-12-05',
+        hour: 14,
+        minute: 5,
+        title: 'ôn toán',
+        dur: 90,
+        pri: 1
+      }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: hạn có ngày tháng riêng',
+    run: () => {
+      const r = parseText('mai 9 30 đọc sách 30p hạn 5/12 17h', NOW);
+      checkValid(r, textFields({
+        dur: 30,
+        deadline: '2026-12-05T17:00'
+      }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: chuẩn hóa nhiều chữ viết tắt trong tiêu đề',
+    run: () => {
+      const r = parseText('mai 9 30 lm bcao qtrong 45p', NOW);
+      checkValid(r, textFields({
+        title: 'làm báo cáo quan trọng',
+        dur: 45
+      }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: thiếu thời lượng giữ null, không tự áp mặc định',
+    run: () => {
+      const r = parseText('mai 9 30 đọc sách p3', NOW);
+      checkValid(r, textFields({ pri: 3 }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: chấp nhận giờ và phút lớn nhất',
+    run: () => {
+      const r = parseText('mai 23 59 ghi nhật ký 5p', NOW);
+      checkValid(r, textFields({
+        hour: 23,
+        minute: 59,
+        title: 'ghi nhật ký',
+        dur: 5
+      }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: 06 giờ không thuộc khoảng giờ cần xác nhận',
+    run: () => {
+      const r = parseText('mai 6 00 tập thể dục 30p', NOW);
+      checkValid(r, textFields({
+        hour: 6,
+        minute: 0,
+        title: 'tập thể dục',
+        dur: 30
+      }));
+      eq(r.needsConfirm, [], 'needsConfirm');
+    }
+  },
+  {
+    name: 'Text: ngày đã biết nhưng chưa có giờ và phút',
+    run: () => {
+      const r = parseText('mai - - đọc sách 1h', NOW);
+      checkValid(r, textFields({
+        hour: null,
+        minute: null,
+        dur: 60
+      }));
+    }
+  },
+  {
+    name: 'Text mơ hồ: 03 giờ cần xác nhận',
+    run: () => {
+      const r = parseText('mai 3 00 họp nhóm', NOW);
+      checkValid(r, textFields({
+        hour: 3,
+        minute: 0,
+        title: 'họp nhóm'
+      }));
+      eq(r.needsConfirm.length > 0, true, 'cần xác nhận giờ sớm');
+    }
+  },
+  {
+    name: 'Text mơ hồ: 00 giờ cần xác nhận',
+    run: () => {
+      const r = parseText('mai 0 00 đọc sách', NOW);
+      checkValid(r, textFields({ hour: 0, minute: 0 }));
+      eq(r.needsConfirm.length > 0, true, 'cần xác nhận 00 giờ');
+    }
+  },
+  {
+    name: 'Text mơ hồ: 05 giờ vẫn cần xác nhận',
+    run: () => {
+      const r = parseText('mai 5 59 đọc sách', NOW);
+      checkValid(r, textFields({ hour: 5, minute: 59 }));
+      eq(r.needsConfirm.length > 0, true, 'cần xác nhận 05 giờ');
+    }
+  },
+  {
+    name: 'Text mơ hồ: ngày 30/11 đã qua, không tự chuyển sang năm sau',
+    run: () => {
+      const r = parseText('30/11 9 30 đọc sách', NOW);
+      checkValid(r, textFields({ date: '2026-11-30' }));
+      eq(r.needsConfirm.length > 0, true, 'cần xác nhận ngày đã qua');
+    }
+  },
+  {
+    name: 'Text sai: giờ 24 vượt giới hạn',
+    run: () => {
+      const r = parseText('mai 24 00 đọc sách 30p p1', NOW);
+      checkError(r);
+      checkFields(r, {
+        date: '2026-12-02',
+        title: 'đọc sách',
+        dur: 30,
+        pri: 1
+      });
+    }
+  },
+  {
+    name: 'Text sai: phút 60 vượt giới hạn',
+    run: () => {
+      const r = parseText('mai 9 60 đọc sách 45p p3', NOW);
+      checkError(r);
+      checkFields(r, {
+        date: '2026-12-02',
+        title: 'đọc sách',
+        dur: 45,
+        pri: 3
+      });
+    }
+  },
+  {
+    name: 'Text sai: thiếu tên việc sau khi tách thời lượng và ưu tiên',
+    run: () => {
+      const r = parseText('mai 9 30 45p p1', NOW);
+      checkError(r);
+      checkFields(r, {
+        date: '2026-12-02',
+        hour: 9,
+        minute: 30,
+        title: '',
+        dur: 45,
+        pri: 1
+      });
+    }
+  },
+  {
+    name: 'Script: Toán lặp thứ Hai, hạn lặp suy ra năm sau',
+    run: () => {
+      const r = parseScript('- Toán 1h30m @every t2 7h until 15/1 #hoc', NOW);
+      checkValid(r, {
+        title: 'Toán',
+        hour: 7,
+        minute: 0,
+        dur: 90,
+        pri: 2,
+        deadline: null,
+        untilDone: false,
+        repeat: {
+          freq: 'weekly',
+          weekday: 1,
+          until: '2027-01-15'
+        },
+        tags: ['hoc']
+      }, 'fixed');
+    }
+  },
+  {
+    name: 'Script: Lý lặp thứ Năm lúc 19 giờ',
+    run: () => {
+      const r = parseScript('- Lý 45m @every t5 19h #hoc', NOW);
+      checkValid(r, {
+        title: 'Lý',
+        hour: 19,
+        minute: 0,
+        dur: 45,
+        pri: 2,
+        deadline: null,
+        untilDone: false,
+        repeat: { freq: 'weekly', weekday: 4, until: null },
+        tags: ['hoc']
+      }, 'fixed');
+    }
+  },
+  {
+    name: 'Script: việc không có lịch là flexible',
+    run: () => {
+      const r = parseScript('- Đọc sách', NOW);
+      checkValid(r, scriptFields());
+    }
+  },
+  {
+    name: 'Script: thời lượng một giờ và ưu tiên cao',
+    run: () => {
+      const r = parseScript('- Đọc sách 1h p1', NOW);
+      checkValid(r, scriptFields({ dur: 60, pri: 1 }));
+    }
+  },
+  {
+    name: 'Script: thời lượng phút và nhiều nhãn',
+    run: () => {
+      const r = parseScript('- Đọc sách 45m p3 #hoc #canhan', NOW);
+      checkValid(r, scriptFields({
+        dur: 45,
+        pri: 3,
+        tags: ['hoc', 'canhan']
+      }));
+    }
+  },
+  {
+    name: 'Script: lịch hằng ngày với giờ có phút',
+    run: () => {
+      const r = parseScript('- Tập thể dục 30m @daily 7h30', NOW);
+      checkValid(r, {
+        title: 'Tập thể dục',
+        hour: 7,
+        minute: 30,
+        dur: 30,
+        pri: 2,
+        deadline: null,
+        untilDone: false,
+        repeat: { freq: 'daily', weekday: null, until: null },
+        tags: []
+      }, 'fixed');
+    }
+  },
+  {
+    name: 'Script: lịch hằng ngày có ngày kết thúc cùng năm',
+    run: () => {
+      const r = parseScript('- Đọc sách 45m @daily 19h until 31/12 p1 #hoc', NOW);
+      checkValid(r, {
+        title: 'Đọc sách',
+        hour: 19,
+        minute: 0,
+        dur: 45,
+        pri: 1,
+        deadline: null,
+        untilDone: false,
+        repeat: {
+          freq: 'daily',
+          weekday: null,
+          until: '2026-12-31'
+        },
+        tags: ['hoc']
+      }, 'fixed');
+    }
+  },
+  {
+    name: 'Script: lịch một lần có ngày tháng vẫn là flexible',
+    run: () => {
+      const r = parseScript('- Nộp bài 30m @5/12 19h p1 #hoc', NOW);
+      checkValid(r, scriptFields({
+        date: '2026-12-05',
+        hour: 19,
+        minute: 0,
+        title: 'Nộp bài',
+        dur: 30,
+        pri: 1,
+        tags: ['hoc']
+      }));
+    }
+  },
+  {
+    name: 'Script: tên thứ tiếng Anh ánh xạ mon đến sun',
+    run: () => {
+      const days = [
+        ['mon', 1], ['tue', 2], ['wed', 3], ['thu', 4],
+        ['fri', 5], ['sat', 6], ['sun', 7]
+      ];
+      for (const [day, weekday] of days) {
+        const r = parseScript(`- Học 45m @every ${day} 19h #hoc`, NOW);
+        checkValid(r, {
+          title: 'Học',
+          hour: 19,
+          minute: 0,
+          dur: 45,
+          pri: 2,
+          deadline: null,
+          untilDone: false,
+          repeat: { freq: 'weekly', weekday, until: null },
+          tags: ['hoc']
+        }, 'fixed');
+      }
+    }
+  },
+  {
+    name: 'Script: tên thứ tiếng Việt ánh xạ t2 đến cn',
+    run: () => {
+      const days = [
+        ['t2', 1], ['t3', 2], ['t4', 3], ['t5', 4],
+        ['t6', 5], ['t7', 6], ['cn', 7]
+      ];
+      for (const [day, weekday] of days) {
+        const r = parseScript(`- Học 1h @every ${day} 7h30 p2`, NOW);
+        checkValid(r, {
+          title: 'Học',
+          hour: 7,
+          minute: 30,
+          dur: 60,
+          pri: 2,
+          deadline: null,
+          untilDone: false,
+          repeat: { freq: 'weekly', weekday, until: null },
+          tags: []
+        }, 'fixed');
+      }
+    }
+  },
+  {
+    name: 'Script: lịch hằng ngày không có thời lượng giữ null',
+    run: () => {
+      const r = parseScript('- Uống nước @daily 9h', NOW);
+      checkValid(r, {
+        title: 'Uống nước',
+        hour: 9,
+        minute: 0,
+        dur: null,
+        pri: 2,
+        deadline: null,
+        untilDone: false,
+        repeat: { freq: 'daily', weekday: null, until: null },
+        tags: []
+      }, 'fixed');
+    }
+  },
+  {
+    name: 'Script: tiêu đề chứa số không bị nhận nhầm thành thời lượng',
+    run: () => {
+      const r = parseScript('- Làm bài 12 trang 5 45m p2 #hoc', NOW);
+      checkValid(r, scriptFields({
+        title: 'Làm bài 12 trang 5',
+        dur: 45,
+        tags: ['hoc']
+      }));
+    }
+  },
+  {
+    name: 'Script: ưu tiên thấp trong lịch lặp hằng tuần',
+    run: () => {
+      const r = parseScript('- Dọn phòng 1h @every cn 9h p3 #nha', NOW);
+      checkValid(r, {
+        title: 'Dọn phòng',
+        hour: 9,
+        minute: 0,
+        dur: 60,
+        pri: 3,
+        deadline: null,
+        untilDone: false,
+        repeat: { freq: 'weekly', weekday: 7, until: null },
+        tags: ['nha']
+      }, 'fixed');
+    }
+  },
+  {
+    name: 'Script: giờ phút lớn nhất trong lịch một lần',
+    run: () => {
+      const r = parseScript('- Ghi nhật ký 5m @5/12 23h59', NOW);
+      checkValid(r, scriptFields({
+        date: '2026-12-05',
+        hour: 23,
+        minute: 59,
+        title: 'Ghi nhật ký',
+        dur: 5
+      }));
+    }
+  },
+  {
+    name: 'Script: ngày kết thúc lặp tháng 12 vẫn thuộc năm hiện tại',
+    run: () => {
+      const r = parseScript('- Ôn tập 1h @every t7 8h until 15/12', NOW);
+      checkValid(r, {
+        title: 'Ôn tập',
+        hour: 8,
+        minute: 0,
+        dur: 60,
+        pri: 2,
+        deadline: null,
+        untilDone: false,
+        repeat: {
+          freq: 'weekly',
+          weekday: 6,
+          until: '2026-12-15'
+        },
+        tags: []
+      }, 'fixed');
+    }
+  },
+  {
+    name: 'Script sai: dòng rỗng vẫn trả object có errors',
+    run: () => {
+      const r = parseScript('', NOW);
+      checkError(r);
+      eq(r.fields.title, '', 'title dòng rỗng');
+    }
+  },
+  {
+    name: 'Script sai: thiếu dấu gạch đầu dòng',
+    run: () => {
+      const r = parseScript('Đọc sách 45m', NOW);
+      checkError(r);
+    }
+  },
+  {
+    name: 'Script sai: chỉ có dấu gạch, thiếu tiêu đề',
+    run: () => {
+      const r = parseScript('-', NOW);
+      checkError(r);
+      eq(r.fields.title, '', 'title trống');
+    }
+  },
+  {
+    name: 'Script sai: thứ không hợp lệ',
+    run: () => {
+      const r = parseScript('- Học 45m @every t8 19h', NOW);
+      checkShape(r);
+      eq(r.errors.length > 0, true, 'thứ t8 phải có lỗi');
+    }
+  },
+  {
+    name: 'Script sai: lịch một lần có giờ 24',
+    run: () => {
+      const r = parseScript('- Học 45m @5/12 24h', NOW);
+      checkError(r);
+    }
+  },
+  {
+    name: 'Script sai: lịch một lần có phút 60',
+    run: () => {
+      const r = parseScript('- Học 45m @5/12 7h60', NOW);
+      checkError(r);
+    }
+  },
+  {
+    name: 'Script sai: thiếu giờ sau @every',
+    run: () => {
+      const r = parseScript('- Học 45m @every t2', NOW);
+      checkShape(r);
+      eq(r.errors.length > 0, true, '@every thiếu giờ phải có lỗi');
+    }
+  }
+  ,
+  {
+    name: 'Script: hạn chót có ngày và giờ',
+    run: () => {
+      const r = parseScript('- Nộp bài 30m !5/12 17h p1', NOW);
+      checkValid(r, scriptFields({
+        title: 'Nộp bài',
+        dur: 30,
+        pri: 1,
+        deadline: '2026-12-05T17:00'
+      }));
+    }
+  },
+  {
+    name: 'Script: hạn chỉ có giờ hiểu là hôm nay',
+    run: () => {
+      const r = parseScript('- Nộp bài !17h', NOW);
+      checkValid(r, scriptFields({
+        title: 'Nộp bài',
+        deadline: '2026-12-01T17:00'
+      }));
+    }
+  }
 ];
+
+// ---------- Thêm ngày 02/12: chữ viết tắt mới, chỗ hở của Text/Script, dán nhiều dòng ----------
+tests.push(
+  {
+    name: 'Viết tắt: thay nhiều chữ trong một câu, giữ dấu phẩy',
+    run: () => eq(expand('đi bch với mk ở vh,'), 'đi bóng chuyền với Minh Khôi ở sân Vĩnh Hiệp,', 'expand')
+  },
+  {
+    name: 'Viết tắt: chữ hoa và dấu chấm vẫn nhận',
+    run: () => eq(expand('Ktpl. Qt'), 'Kinh tế pháp luật. Anh Trung', 'expand')
+  },
+  {
+    name: 'Viết tắt: không thay chữ chỉ giống một phần',
+    run: () => eq(expand('lmao bcaox mkk'), 'lmao bcaox mkk', 'expand')
+  },
+  {
+    name: 'Viết tắt: các cách gọi khác nhau cùng ra một tên',
+    run: () => eq(expand('qt nqt qtrung'), 'Anh Trung Anh Trung Anh Trung', 'expand')
+  },
+  {
+    name: 'Text: câu thật có viết tắt và thời lượng 2h',
+    run: () => {
+      const r = parseText('mai 17 00 đi bch với mk ở vh 2h', NOW);
+      checkValid(r, textFields({ hour: 17, minute: 0, title: 'đi bóng chuyền với Minh Khôi ở sân Vĩnh Hiệp', dur: 120 }));
+    }
+  },
+  {
+    name: 'Text: chưa có ngày nhưng có hạn giờ → hạn hôm nay',
+    run: () => {
+      const r = parseText('- - - nộp bt hạn 17h', NOW);
+      checkValid(r, textFields({ date: null, hour: null, minute: null, title: 'nộp bài tập', deadline: '2026-12-01T17:00' }));
+    }
+  },
+  {
+    name: 'Text: hôm nay, chưa có giờ',
+    run: () => {
+      const r = parseText('hn - - ôn ktpl', NOW);
+      checkValid(r, textFields({ date: '2026-12-01', hour: null, minute: null, title: 'ôn Kinh tế pháp luật' }));
+    }
+  },
+  {
+    name: 'Text: bỏ phút thì phút = 0',
+    run: () => {
+      const r = parseText('mai 9 học td', NOW);
+      checkValid(r, textFields({ hour: 9, minute: 0, title: 'học thể dục' }));
+    }
+  },
+  {
+    name: 'Text: đủ cả thời lượng, ưu tiên, hạn ngày khác và "?"',
+    run: () => {
+      const r = parseText('mai 9 30 làm bt 2h p2 hạn 3/12 17h ?', NOW);
+      checkValid(r, textFields({ title: 'làm bài tập', dur: 120, deadline: '2026-12-03T17:00', untilDone: true }));
+      eq(r.needsConfirm, [], 'có thời lượng rồi thì khỏi hỏi');
+    }
+  },
+  {
+    name: 'Text: chữ hoa T5 và P1 vẫn nhận',
+    run: () => {
+      const r = parseText('T5 19 00 học P1', NOW);
+      checkValid(r, textFields({ date: '2026-12-03', hour: 19, minute: 0, title: 'học', pri: 1 }));
+    }
+  },
+  {
+    name: 'Text sai: ngày 31/2 không có thật',
+    run: () => checkError(parseText('31/2 9 00 học', NOW))
+  },
+  {
+    name: 'Text sai: chữ đầu không phải ngày',
+    run: () => checkError(parseText('xyz 9 30 học', NOW))
+  },
+  {
+    name: 'Text sai: dòng trống',
+    run: () => checkError(parseText('', NOW))
+  },
+  {
+    name: 'Script: hạn chỉ có ngày → hết ngày đó',
+    run: () => {
+      const r = parseScript('- Nộp bài !5/12', NOW);
+      checkValid(r, scriptFields({ title: 'Nộp bài', deadline: '2026-12-05T23:59' }));
+    }
+  },
+  {
+    name: 'Script: @daily kèm until',
+    run: () => {
+      const r = parseScript('- Chạy bộ 30m @daily 6h until 31/12', NOW);
+      checkValid(r, scriptFields({ title: 'Chạy bộ', hour: 6, minute: 0, dur: 30,
+        repeat: { freq: 'daily', weekday: null, until: '2026-12-31' } }), 'fixed');
+    }
+  },
+  {
+    name: 'Script: chữ hoa T5 vẫn nhận',
+    run: () => {
+      const r = parseScript('- Học 45m @every T5 19h until 15/1', NOW);
+      checkValid(r, scriptFields({ title: 'Học', hour: 19, minute: 0, dur: 45,
+        repeat: { freq: 'weekly', weekday: 4, until: '2027-01-15' } }), 'fixed');
+    }
+  },
+  {
+    name: 'Script sai: until mà không có @every/@daily',
+    run: () => checkError(parseScript('- Học until 15/1', NOW))
+  },
+  {
+    name: 'Script sai: ngày 32/12 không có thật',
+    run: () => checkError(parseScript('- Học @32/12 9h', NOW))
+  },
+  {
+    name: 'Script sai: @ngày mà thiếu giờ',
+    run: () => checkError(parseScript('- Học @5/12', NOW))
+  },
+  {
+    name: 'Script sai: dính liền "-Học" (thiếu dấu cách)',
+    run: () => checkError(parseScript('-Học 45m', NOW))
+  },
+  {
+    name: 'Nhiều dòng: dán TKB 10 môn có dòng trống xen giữa → đủ 10 lịch cố định',
+    run: () => {
+      const tkb = [
+        '- Toán 45m @every t2 7h until 15/1 #hoc', '- Văn 45m @every t2 7h50 until 15/1 #hoc', '',
+        '- Anh 45m @every t3 7h until 15/1 #hoc', '- Lý 45m @every t3 7h50 until 15/1 #hoc', '   ',
+        '- Hóa 45m @every t4 7h until 15/1 #hoc', '- Sinh 45m @every t4 7h50 until 15/1 #hoc',
+        '- Sử 45m @every t5 7h until 15/1 #hoc', '- Ktpl 45m @every t5 7h50 until 15/1 #hoc', '',
+        '- Cncn 45m @every t6 7h until 15/1 #hoc', '- Td 45m @every t7 15h until 15/1 #hoc',
+      ].join('\n');
+      const rs = parseScriptLines(tkb, NOW);
+      eq(rs.length, 10, 'số nháp');
+      eq(rs.filter(r => r.kind === 'fixed' && r.errors.length === 0).length, 10, 'số lịch cố định không lỗi');
+    }
+  },
+  {
+    name: 'Nhiều dòng: Text bỏ dòng trống, giữ đúng thứ tự',
+    run: () => {
+      const rs = parseTextLines('mai 9 00 việc một\n\n  \nmai 10 00 việc hai\r\n', NOW);
+      eq(rs.map(r => r.fields.title), ['việc một', 'việc hai'], 'tên các việc');
+    }
+  }
+);

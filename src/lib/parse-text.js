@@ -1,16 +1,103 @@
 // Chế độ Text theo khung (mục 6.1):
-// "<ngày> <giờ> <phút> <việc...> [thời lượng] [p1|p2|p3] [hạn ...] [?]"
+//   "<ngày> <giờ> <phút> <việc...> [thời lượng] [p1|p2|p3] [hạn ...] [?]"
+// Cách đọc:
+//   1. Ba chữ đầu cố định: ngày, giờ, phút.
+//   2. Phần đuôi đọc TỪ CUỐI LÊN: '?', p1-3, thời lượng, "hạn ...". Gặp chữ lạ thì dừng.
+//   3. Chữ còn lại ở giữa là tên việc (có thay chữ viết tắt).
+//   4. validate() gắn cờ lỗi / cần xác nhận.
 import { newDraft, KIND } from './model.js';
-import { expand } from './abbrev.js';
+import { expand, DEFAULT_ABBREV } from './abbrev.js';
 import { validate } from './validate.js';
+import { addDays, weekdayToken, nextWeekday, dayMonth, clock, duration, joinDateTime } from './dates.js';
 
-/** Dòng có đúng khung không (đúng thì đọc tại máy, khỏi gọi AI). */
-export function isFramed(line) {
-  // TODO giai đoạn 2
-  return false;
+/** Chữ đầu dòng → 'YYYY-MM-DD'; '-' → null; không hiểu → undefined. */
+function readDate(tok, now) {
+  const t = tok.toLowerCase();
+  if (t === '-') return null;
+  if (t === 'hn') return addDays(now, 0);
+  if (t === 'mai') return addDays(now, 1);
+  if (t === 'mốt' || t === 'mot') return addDays(now, 2);
+  const wd = weekdayToken(t);
+  if (wd) return nextWeekday(now, wd);
+  const dm = dayMonth(t, now);       // không tự sang năm sau: ngày đã qua thì validate hỏi lại
+  return dm === null ? undefined : dm;
 }
 
-export function parseText(text, now = new Date(), abbrevDict, settings) {
-  // TODO giai đoạn 2
-  return [];
+const isNum = s => /^\d{1,2}$/.test(s);
+
+/** Dòng có đúng khung không (đúng thì đọc tại máy, khỏi gọi AI). */
+export function isFramed(line, now = new Date()) {
+  const w = line.trim().split(/\s+/);
+  if (w.length < 3) return false;
+  return readDate(w[0], now) !== undefined && (w[1] === '-' || isNum(w[1]));
+}
+
+/** Đọc MỘT dòng, trả về một bản nháp (xem newDraft trong model.js). */
+export function parseText(line, now = new Date(), abbrevDict = DEFAULT_ABBREV) {
+  const d = newDraft('text', line);
+  d.kind = KIND.FLEXIBLE;
+  const f = d.fields;
+  const w = line.trim().split(/\s+/).filter(Boolean);
+
+  // 1) Ngày
+  const date = w.length ? readDate(w[0], now) : undefined;
+  if (date === undefined) d.errors.push('không hiểu ngày "' + (w[0] || '') + '"');
+  else f.date = date;
+
+  // 2) Giờ và phút. Giờ là '-' thì phút có thể là '-' hoặc bỏ hẳn.
+  let i = 1;
+  if (w[i] === '-') {
+    i++;
+    if (w[i] === '-') i++;
+  } else if (isNum(w[i] || '')) {
+    f.hour = Number(w[i]); i++;
+    if (isNum(w[i] || '')) { f.minute = Number(w[i]); i++; }
+    else if (w[i] === '-') { f.minute = 0; i++; }
+    else f.minute = 0;
+  } else {
+    d.errors.push('thiếu giờ (gõ "-" nếu chưa có giờ)');
+  }
+
+  // 3) Phần đuôi, đọc từ cuối lên
+  const rest = w.slice(i);
+  while (rest.length) {
+    const last = rest[rest.length - 1];
+    const prev = rest[rest.length - 2];
+    const prev2 = rest[rest.length - 3];
+
+    if (last === '?') { f.untilDone = true; rest.pop(); continue; }
+
+    if (/^p[1-3]$/i.test(last)) { f.pri = Number(last[1]); rest.pop(); continue; }
+
+    // "hạn 5/12 17h"
+    if (prev2 && prev2.toLowerCase() === 'hạn' && dayMonth(prev, now) && clock(last)) {
+      f.deadline = joinDateTime(dayMonth(prev, now), clock(last));
+      rest.splice(-3); continue;
+    }
+    // "hạn 17h" → cùng ngày với việc (chưa có ngày thì lấy hôm nay)
+    if (prev && prev.toLowerCase() === 'hạn' && clock(last)) {
+      f.deadline = joinDateTime(f.date || addDays(now, 0), clock(last));
+      rest.splice(-2); continue;
+    }
+    // "hạn 5/12" → hết ngày đó
+    if (prev && prev.toLowerCase() === 'hạn' && dayMonth(last, now)) {
+      f.deadline = dayMonth(last, now) + 'T23:59';
+      rest.splice(-2); continue;
+    }
+
+    const dur = duration(last);
+    if (dur !== null && f.dur === null) { f.dur = dur; rest.pop(); continue; }
+
+    break;   // chữ lạ → phần còn lại là tên việc
+  }
+
+  // 4) Tên việc
+  f.title = expand(rest.join(' '), abbrevDict);
+
+  return validate(d, now);
+}
+
+/** Đọc nhiều dòng (mỗi dòng một việc), bỏ dòng trống. */
+export function parseTextLines(text, now = new Date(), abbrevDict = DEFAULT_ABBREV) {
+  return text.split(/\r?\n/).filter(l => l.trim()).map(l => parseText(l, now, abbrevDict));
 }

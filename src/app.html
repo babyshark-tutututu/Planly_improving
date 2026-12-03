@@ -71,6 +71,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .hd .grow{flex:0 0 0}
 .ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text-2);background:var(--chip);transition:transform .12s,background .15s}
 .ib:active{transform:scale(.9)}
+.ib[hidden]{display:none}
 .ib svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .loadbar{width:128px;height:3px;border-radius:2px;background:var(--chip);margin-top:9px;overflow:hidden}
 .loadbar i{display:block;height:100%;border-radius:2px;background:var(--accent);transition:width .35s ease}
@@ -287,6 +288,10 @@ body.reorder .list{min-height:44px;outline:1px dashed var(--sep);outline-offset:
 .chk svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .item.done .chk{background:var(--green);border-color:var(--green)}
 .item.done .chk svg{opacity:1}
+/* Lịch Việt: việc đã xong vẫn nằm trên lịch, ô tick tô xanh; ô "lấy lại" trong Lưu trữ có mũi tên */
+.block.done .bchk,.drow.done .rchk{background:var(--green);border-color:var(--green)}
+.block.done .bchk svg,.drow.done .rchk svg{opacity:1}
+#archive .chk svg{opacity:1;stroke:var(--text-2)}
 .item.done .it{text-decoration:line-through;color:var(--text-2)}
 .item .ic{flex:1;min-width:0}
 .item .it{font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -322,7 +327,8 @@ body.note-open .tabbar{display:none}
   .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:440px;border-radius:18px;max-height:86dvh;animation:pop .2s}
   @keyframes pop{from{transform:translate(-50%,-48%) scale(.96);opacity:0}}
 }
-.grab{width:36px;height:5px;border-radius:3px;background:var(--chip-2);margin:8px auto -2px}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--chip-2);margin:8px auto -2px;position:relative}
+.grab::before{content:'';position:absolute;left:-70px;right:-70px;top:-10px;bottom:-10px}  /* vùng chạm rộng hơn để dễ kéo */
 @media(min-width:700px){.grab{display:none}}
 .sh-h{display:flex;align-items:center;padding:14px 16px 10px;border-bottom:.5px solid var(--sep)}
 .sh-h .t{flex:1;text-align:center;font-weight:600;font-size:16px}
@@ -386,6 +392,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <button data-m="list" aria-label="Список" data-i18n-aria="Список"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
       </div>
       <button class="ib" id="bQuick" aria-label="Thêm một việc"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+      <button class="ib bUndo" hidden aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
       <button class="ib" id="bSet1" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="striprow">
@@ -404,6 +411,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <p class="sub" id="lSub">Без времени</p>
       </div>
       <div class="grow"></div>
+      <button class="ib bUndo" hidden aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
       <button class="ib" id="bSet2" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="foldersrow">
@@ -420,6 +428,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <p class="sub" id="nSub">Пусто</p>
       </div>
       <div class="grow"></div>
+      <button class="ib bUndo" hidden aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
       <button class="ib" id="bSet4" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="scroll" id="notes"></div>
@@ -452,6 +461,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <p class="sub" id="aSub">Пусто</p>
       </div>
       <div class="grow"></div>
+      <button class="ib bUndo" hidden aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
       <button class="ib" id="bSet3" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="scroll" id="archive"></div>
@@ -613,7 +623,8 @@ function normalize(t){
     kind:(t.kind==='fixed')?'fixed':'flexible',
     deadline:(typeof t.deadline==='string'&&t.deadline)?t.deadline:null,
     untilDone:!!t.untilDone,
-    status:t.done?'done':((t.status==='doing')?'doing':'todo')};
+    later:!!t.later,laterAt:t.later?(t.laterAt||Date.now()):null,   /* Lịch Việt: "Để sau" = nằm trong Lưu trữ */
+    status:t.done?'done':(t.later?'later':((t.status==='doing')?'doing':'todo'))};
 }
 
 /* ---------- utils ---------- */
@@ -623,7 +634,8 @@ function fromISO(s){var p=String(s).split('-').map(Number);return new Date(p[0],
 function addDays(s,n){var d=fromISO(s);d.setDate(d.getDate()+n);return isoOf(d);}
 function todayISO(){return isoOf(new Date());}
 function mondayOf(s){var d=fromISO(s),wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return isoOf(d);}
-function hhmm(m){m=Math.max(0,Math.round(m));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m)%60).padStart(2,'0');}
+/* Lịch Việt: ngày có thể kéo qua 0h (Cuối ngày tới 28 = 4h sáng hôm sau); 25:30 hiện là 01:30 */
+function hhmm(m){m=Math.max(0,Math.round(m))%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m)%60).padStart(2,'0');}
 function durStr(m){var h=Math.floor(m/60),mm=Math.round(m%60);
   if(h&&mm)return h+' '+tr('ч')+' '+mm+' '+tr('м'); if(h)return h+' '+tr('ч'); return mm+' '+tr('мин');}
 function plur(n,a,b,c){
@@ -633,6 +645,15 @@ function plur(n,a,b,c){
   return tr(a);
 }
 function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes();}
+/* Lịch Việt: "bây giờ" tính theo khung của ngày `date`; 1h sáng nay = 25:00 của hôm qua nếu hôm qua kéo qua 0h. Không thuộc ngày đó → null */
+function nowOn(date){
+  var m=nowMin();
+  if(date===todayISO()) return m;
+  if(date===addDays(todayISO(),-1) && m+1440<=dayMax()) return m+1440;
+  return null;
+}
+/* Lịch Việt: giờ gõ trong ô (00:00–23:59) → phút trong khung ngày; giờ sau 0h mà ngày kéo qua 0h thì cộng 24h */
+function inDay(m){ return (m<dayMin() && m+1440<=dayMax()) ? m+1440 : m; }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function snapM(m){var s=S.settings.snap||5;return Math.round(m/s)*s;}
 function fmtDay(s){
@@ -656,8 +677,10 @@ function dayMax(){return S.settings.dayEnd*60;}
 
 /* ---------- selectors ---------- */
 function isSched(t){return !!t.date && typeof t.start==='number';}
-function onDay(d){return S.tasks.filter(function(t){return !t.done&&isSched(t)&&t.date===d;}).sort(function(a,b){return a.start-b.start||a.dur-b.dur;});}
-function backlogList(){return S.tasks.filter(function(t){return !t.done&&!isSched(t);}).sort(function(a,b){return b.pri-a.pri||a.ord-b.ord;});}
+function onDay(d){return S.tasks.filter(function(t){return !t.done&&!t.later&&isSched(t)&&t.date===d;}).sort(function(a,b){return a.start-b.start||a.dur-b.dur;});}
+/* Lịch Việt: việc đã xong vẫn hiện tại chỗ (gạch ngang), chỉ việc "Để sau" mới rời lịch sang Lưu trữ */
+function shownOnDay(d){return S.tasks.filter(function(t){return !t.later&&isSched(t)&&t.date===d;}).sort(function(a,b){return a.start-b.start||a.dur-b.dur;});}
+function backlogList(){return S.tasks.filter(function(t){return !t.later&&!isSched(t);}).sort(function(a,b){return (a.done-b.done)||b.pri-a.pri||a.ord-b.ord;});}
 /* у папок есть свой порядок; у старых записей его не было — проставляем по текущему виду */
 function normFolders(){
   S.folders.forEach(function(f,i){ if(typeof f.ord!=='number') f.ord=i; });
@@ -673,14 +696,11 @@ function folderById(id){for(var i=0;i<S.folders.length;i++)if(S.folders[i].id===
 function folderName(id){var f=folderById(id);return f?f.name:'';}
 function inFolder(t,sel){return sel==='all'?true:(sel==='none'?!t.folder:t.folder===sel);}
 function backlogIn(sel){return backlogList().filter(function(t){return inFolder(t,sel);});}
-function archiveList(){return S.tasks.filter(function(t){return t.done;}).sort(function(a,b){return (b.doneAt||0)-(a.doneAt||0);});}
+function archiveList(){return S.tasks.filter(function(t){return t.later;}).sort(function(a,b){return (b.laterAt||0)-(a.laterAt||0);});}
+function setLater(t,v){ t.later=!!v; t.laterAt=v?Date.now():null; t.status=v?'later':(t.done?'done':'todo'); }
 function setDone(t,v){ t.done=!!v; t.doneAt=v?Date.now():null; t.status=v?'done':'todo'; }
-function purgeArchive(){
-  var edge=Date.now()-KEEP_DAYS*864e5, before=S.tasks.length;
-  S.tasks=S.tasks.filter(function(t){return !(t.done&&(t.doneAt||0)<edge);});
-  if(S.tasks.length!==before) save();
-  return before-S.tasks.length;
-}
+/* Lịch Việt: không tự xóa gì nữa. Việc đã xong là lịch sử của ông, việc "Để sau" là việc còn phải làm. */
+function purgeArchive(){ return 0; }
 function byId(id){for(var i=0;i<S.tasks.length;i++)if(S.tasks[i].id===id)return S.tasks[i];return null;}
 function conflicts(date,start,dur,skip){
   return onDay(date).filter(function(t){return t.id!==skip && start < t.start+t.dur && t.start < start+dur;});
@@ -698,7 +718,7 @@ function freeSlots(date,dur,skip,fromMin){
 }
 /* свободные окна дня, в которые помещается дело длительностью dur; сегодня — начиная с текущего момента */
 function freeWindows(date,dur,skip){
-  var base=(date===todayISO())?Math.ceil(nowMin()/15)*15:0;
+  var base=(nowOn(date)!=null)?Math.ceil(nowOn(date)/15)*15:0;
   return freeSlots(date,dur,skip,base).map(function(g){
     var start=Math.ceil(g[0]/15)*15;
     if(start+dur>g[1]) start=Math.max(g[0],Math.floor((g[1]-dur)/5)*5);
@@ -716,7 +736,7 @@ function windowsHTML(date,dur,skip,id){
 }
 function slotStarts(date,dur,skip,limit){
   limit=limit||6;
-  var base=(date===todayISO())?Math.ceil(nowMin()/15)*15:0;
+  var base=(nowOn(date)!=null)?Math.ceil(nowOn(date)/15)*15:0;
   var gaps=freeSlots(date,dur,skip,base),out=[],i,j,a,b2,span,k,m;
   for(i=0;i<gaps.length&&out.length<limit;i++){
     a=Math.ceil(gaps[i][0]/15)*15; b2=gaps[i][1]-dur;
@@ -780,7 +800,7 @@ function ensureOccurrences(untilIso){
 function regenSeries(sr,fromIso){
   sr.ruleUpd=Date.now();
   S.tasks=S.tasks.filter(function(t){
-    if(t.seriesId!==sr.id||t.done||t.date<fromIso) return true;
+    if(t.seriesId!==sr.id||t.done||t.later||t.date<fromIso) return true;
     if(!seriesMatches(sr,t.date)||(sr.skip&&sr.skip[t.date])) return false;   // больше не по правилу — убрать
     t.title=sr.title; t.note=sr.note; t.start=sr.start; t.dur=sr.dur; t.pri=sr.pri; t.folder=sr.folder;
     return true;
@@ -791,7 +811,7 @@ function removeSeries(sr,keepId){
   S.series=S.series.filter(function(x){return x.id!==sr.id;});
   S.tasks=S.tasks.filter(function(t){
     if(t.seriesId!==sr.id) return true;
-    if(t.done||t.id===keepId){ t.seriesId=null; return true; }
+    if(t.done||t.later||t.id===keepId){ t.seriesId=null; return true; }
     return false;
   });
 }
@@ -803,18 +823,24 @@ function detachInstance(t){
 
 /* ---------- undo / toast ---------- */
 var undoSnap=null, toastT=0;
-function snapshot(){undoSnap=JSON.stringify({tasks:S.tasks,folders:S.folders,notes:S.notes,series:S.series});}
+function snapshot(){undoSnap=JSON.stringify({tasks:S.tasks,folders:S.folders,notes:S.notes,series:S.series});
+  $$('.bUndo').forEach(function(b){b.hidden=false;});}
+/* Lịch Việt: hoàn tác thao tác gần nhất (xóa, cất, đánh dấu xong…); nút ↶ trên đầu và nút trong thông báo dùng chung */
+function doUndo(){
+  if(!undoSnap) return;
+  var u=JSON.parse(undoSnap);S.tasks=u.tasks.map(normalize);S.folders=u.folders||[];S.notes=(u.notes||[]).map(normalizeNote);S.series=(u.series||[]).map(normalizeSeries);
+  undoSnap=null; $$('.bUndo').forEach(function(b){b.hidden=true;});
+  save();render();
+  var el=$('#toast'); if(el) el.parentNode.removeChild(el);
+}
 function toast(msg,withUndo){
   var old=$('#toast'); if(old) old.remove();
   clearTimeout(toastT);
   var el=document.createElement('div'); el.className='toast'; el.id='toast';
   el.innerHTML='<span>'+esc(msg)+'</span>'+(withUndo?'<button id="tUndo">'+tr('Отменить')+'</button>':'');
   document.body.appendChild(el);
-  if(withUndo) $('#tUndo').addEventListener('click',function(){
-    if(undoSnap){var u=JSON.parse(undoSnap);S.tasks=u.tasks.map(normalize);S.folders=u.folders||[];S.notes=(u.notes||[]).map(normalizeNote);S.series=(u.series||[]).map(normalizeSeries);save();render();}
-    el.remove();
-  });
-  toastT=setTimeout(function(){el.remove();},withUndo?4200:2200);
+  if(withUndo) $('#tUndo').addEventListener('click',doUndo);
+  toastT=setTimeout(function(){el.remove();},withUndo?8000:2200);
 }
 
 /* ---------- render ---------- */
@@ -833,7 +859,7 @@ function renderHead(){
   var bl=backlogList();
   $('#lSub').textContent = bl.length? bl.length+' '+plur(bl.length,"задача","задачи","задач")+' '+tr('без времени') : tr('Пусто');
   var ar=archiveList();
-  $('#aSub').textContent = ar.length? ar.length+' '+plur(ar.length,"запись","записи","записей")+' · '+tr('хранится 2 недели') : tr('Пусто');
+  $('#aSub').textContent = ar.length? ar.length+' '+plur(ar.length,"запись","записи","записей")+' · việc để sau' : tr('Пусто');
 }
 
 function renderStrip(){
@@ -875,12 +901,12 @@ function renderTimeline(){
   document.documentElement.style.setProperty('--hour',H+'px');
   tl.style.height=((e-s)*H+18)+'px';
   var html='',h;
-  for(h=s;h<=e;h++) html+='<div class="hline" style="top:'+((h-s)*H)+'px"><span>'+String(h).padStart(2,'0')+':00</span></div>';
-  var list=onDay(S.date), lanes=laneMap(list), i;
+  for(h=s;h<=e;h++) html+='<div class="hline" style="top:'+((h-s)*H)+'px"><span>'+String(h%24).padStart(2,'0')+':00</span></div>';
+  var list=shownOnDay(S.date), lanes=laneMap(list), i;
   if(!list.length) html+='<div class="empty">'+tr('Нажми на время, чтобы добавить дело')+'</div>';
   for(i=0;i<list.length;i++) html+=blockHTML(list[i],lanes[list[i].id]);
-  if(S.date===todayISO()){
-    var m=nowMin();
+  if(nowOn(S.date)!=null){
+    var m=nowOn(S.date);
     if(m>=dayMin()&&m<=dayMax()) html+='<div class="now" id="nowline" style="top:'+((m-dayMin())*pxMin())+'px"></div>';
   }
   tl.innerHTML=html;
@@ -902,7 +928,7 @@ function blockHTML(t,l){
 }
 
 function renderDayList(){
-  var box=$('#daylist'), list=onDay(S.date), i, t, prevEnd=null, html='';
+  var box=$('#daylist'), list=shownOnDay(S.date), i, t, prevEnd=null, html='';
   if(!list.length){
     box.innerHTML='<div class="blank"><div class="gl"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>'+tr('На этот день ничего не запланировано.')+'<br>'+tr('Нажми +, чтобы добавить дело.')+'</div>';
     return;
@@ -1181,12 +1207,12 @@ function itemHTML(t){
 function renderArchive(){
   var box=$('#archive'), list=archiveList();
   if(!list.length){
-    box.innerHTML='<div class="blank"><div class="gl"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div>'+tr('Здесь окажутся выполненные дела.')+'<br>'+tr('Записи старше двух недель удаляются сами.')+'</div>';
+    box.innerHTML='<div class="blank"><div class="gl"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div>Việc bấm "Để sau" sẽ nằm ở đây.<br>Việc đã xong thì vẫn ở trên lịch, gạch ngang.</div>';
     return;
   }
   var html='', cur='', i;
   for(i=0;i<list.length;i++){
-    var t=list[i], d=isoOf(new Date(t.doneAt||Date.now()));
+    var t=list[i], d=isoOf(new Date(t.laterAt||Date.now()));
     if(d!==cur){
       cur=d;
       html+=(i?'</div></div>':'')+'<div class="sec"><div class="sec-h">'+esc(fmtDay(d))+'</div><div class="list">';
@@ -1194,27 +1220,27 @@ function renderArchive(){
     html+=archHTML(t);
   }
   html+='</div></div>';
-  html+='<div class="arch-note">'+tr('Записи старше {n} дней удаляются автоматически',{n:KEEP_DAYS})+'</div>';
+  html+='<div class="arch-note">Bấm ô tròn để đưa việc về lại chỗ cũ.</div>';
   html+='<div style="padding:10px 0 4px"><button class="danger" id="aWipe">'+tr('Очистить архив')+'</button></div>';
   box.innerHTML=html;
   $$('.item',box).forEach(function(el){
     var t=byId(el.dataset.id); if(!t)return;
     el.addEventListener('click',function(e){
-      if(e.target.closest('.chk')){ snapshot(); setDone(t,false); save(); render(); toast(tr('Вернули в работу'),true); return; }
+      if(e.target.closest('.chk')){ snapshot(); setLater(t,false); save(); render(); toast('Đã lấy lại',true); return; }
       openEditor(t);
     });
   });
   $('#aWipe',box).addEventListener('click',function(){
     if(!confirm(tr('Удалить все записи из архива?')))return;
-    snapshot(); S.tasks=S.tasks.filter(function(t){return !t.done;});
+    snapshot(); S.tasks=S.tasks.filter(function(t){return !t.later;});
     save(); render(); toast(tr('Архив очищен'),true);
   });
 }
 function archHTML(t){
   var when = (isSched(t) ? fmtDay(t.date)+', '+hhmm(t.start)+' – '+hhmm(t.start+t.dur) : tr('без времени ·')+' '+durStr(t.dur))
     + (t.folder?' · '+folderName(t.folder):'');
-  return '<div class="item done" data-id="'+t.id+'">'+
-    '<button class="chk" data-act="undone"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button>'+
+  return '<div class="item" data-id="'+t.id+'">'+
+    '<button class="chk" data-act="undone" aria-label="Lấy lại"><svg viewBox="0 0 24 24" style="opacity:1"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>'+
     '<div class="ic"><div class="it">'+esc(t.title||tr('Без названия'))+'</div>'+
     '<div class="im when">'+esc(when)+'</div></div></div>';
 }
@@ -1840,9 +1866,11 @@ function wireItem(el,t){
   });
 }
 
+/* Lịch Việt: bấm ô tick = xong (vẫn nằm tại chỗ, gạch ngang); bấm lần nữa = bỏ xong */
 function markDone(t){
   if(!t)return;
-  snapshot(); setDone(t,true); save(); render(); toast(tr('В архиве'),true);
+  var v=!t.done;
+  snapshot(); setDone(t,v); save(); render(); toast(v?'Đã xong':'Bỏ đánh dấu xong',true);
 }
 
 function openPlanner(t){
@@ -1895,7 +1923,7 @@ function openPlanner(t){
   }
   $('#pDate',sh).addEventListener('change',function(){ if(this.value){P.date=this.value;P.start=null;refreshPlanner();} });
   $('#pTime',sh).addEventListener('change',function(){
-    var p=this.value.split(':'); if(p.length===2){P.start=(+p[0])*60+(+p[1]);refreshPlanner();}
+    var p=this.value.split(':'); if(p.length===2){P.start=inDay((+p[0])*60+(+p[1]));refreshPlanner();}
   });
   $('#pOk',sh).addEventListener('click',function(){ put(P.start,false); });
   $('#pAuto',sh).addEventListener('click',function(){
@@ -1914,7 +1942,31 @@ function openSheet(html){
   bdEl=document.createElement('div'); bdEl.className='bd'; bdEl.addEventListener('click',closeSheet);
   sheetEl=document.createElement('div'); sheetEl.className='sheet'; sheetEl.innerHTML='<div class="grab"></div>'+html;
   document.body.appendChild(bdEl); document.body.appendChild(sheetEl);
+  swipeToClose(sheetEl);
   return sheetEl;
+}
+/* Lịch Việt: kéo thanh xám (hoặc phần tiêu đề) xuống để đóng bảng, như app iPhone */
+function swipeToClose(sh){
+  var y0=null,dy=0,t0=0;
+  sh.addEventListener('touchstart',function(e){
+    if(window.innerWidth>=700||!e.target.closest('.grab,.sh-h')||e.target.closest('button,input,textarea,select')) return;
+    y0=e.touches[0].clientY; dy=0; t0=Date.now(); sh.style.transition='none'; sh.style.animation='none';
+  },{passive:true});
+  sh.addEventListener('touchmove',function(e){
+    if(y0==null) return;
+    dy=Math.max(0,e.touches[0].clientY-y0);
+    sh.style.transform='translateY('+dy+'px)';
+    if(e.cancelable) e.preventDefault();
+  },{passive:false});
+  function end(){
+    if(y0==null) return;
+    y0=null; sh.style.transition='transform .2s';
+    if(dy>110||(dy>40&&Date.now()-t0<250)){
+      sh.style.transform='translateY(100%)';
+      setTimeout(function(){ if(sheetEl===sh) closeSheet(); },180);
+    } else sh.style.transform='';
+  }
+  sh.addEventListener('touchend',end); sh.addEventListener('touchcancel',end);
 }
 function closeSheet(){
   if(sheetEl){sheetEl.remove();sheetEl=null;}
@@ -1962,6 +2014,7 @@ function openEditor(task,pre){
       '<div id="eWarn"></div>'+
       '<div id="eSlotsBox"></div>'+
       '<textarea class="f-note" id="eNote" placeholder="'+tr('Заметка')+'"></textarea>'+
+      (isNew?'':'<button class="subtle" id="eLater">'+(task.later?'Lấy lại khỏi Lưu trữ':'Để sau (cất vào Lưu trữ)')+'</button>')+
       (isNew?'':'<button class="danger" id="eDel">'+(srOld?tr('Удалить только это'):tr('Удалить дело'))+'</button>')+
     '</div>');
 
@@ -2018,7 +2071,7 @@ function openEditor(task,pre){
     syncRep();
     $('#eDate',sh).value=E.date||S.date;
     $('#eTime',sh).value=(E.start!=null)?hhmm(E.start):'';
-    $('#eEnd',sh).value=(E.start!=null)?hhmm(Math.min(E.start+E.dur,23*60+59)):'';
+    $('#eEnd',sh).value=(E.start!=null)?hhmm(E.start+E.dur):'';
     $('#eDurV',sh).textContent=durStr(E.dur);
     renderDurChips(); renderConflict();
   }
@@ -2057,12 +2110,13 @@ function openEditor(task,pre){
   });
   $('#eDate',sh).addEventListener('change',function(){ if(this.value){E.date=this.value;renderConflict();} });
   $('#eTime',sh).addEventListener('change',function(){
-    var p=this.value.split(':'); if(p.length===2){E.start=(+p[0])*60+(+p[1]);syncSched();}
+    var p=this.value.split(':'); if(p.length===2){E.start=inDay((+p[0])*60+(+p[1]));syncSched();}
   });
   $('#eEnd',sh).addEventListener('change',function(){
     var p=this.value.split(':');
     if(p.length!==2||E.start==null){syncSched();return;}
     var m=(+p[0])*60+(+p[1]);
+    if(m<=E.start && m+1440<=dayMax()) m+=1440;          // Lịch Việt: kết thúc sau 0h
     if(m<=E.start){ toast(tr('Конец должен быть позже начала')); syncSched(); return; }
     E.dur=Math.max(5,snapM(m-E.start)); syncSched();
   });
@@ -2082,6 +2136,10 @@ function openEditor(task,pre){
   $('#eMinus',sh).addEventListener('click',function(){E.dur=Math.max(5,E.dur-15);syncSched();});
   $('#ePlus',sh).addEventListener('click',function(){E.dur=Math.min(12*60,E.dur+15);syncSched();});
   $('#eCancel',sh).addEventListener('click',closeSheet);
+  if(!isNew) $('#eLater',sh).addEventListener('click',function(){
+    snapshot(); var v=!task.later; setLater(task,v); save(); closeSheet(); render();
+    toast(v?'Đã cất vào Lưu trữ':'Đã lấy lại',true);
+  });
   if(!isNew) $('#eDel',sh).addEventListener('click',function(){
     snapshot();
     if(task.seriesId) detachInstance(task);
@@ -2176,7 +2234,7 @@ function openSettings(){
     '</div>');
   function syncVals(){
     $('#vDs',sh).textContent=String(st.dayStart).padStart(2,'0')+':00';
-    $('#vDe',sh).textContent=String(st.dayEnd).padStart(2,'0')+':00';
+    $('#vDe',sh).textContent=String(st.dayEnd%24).padStart(2,'0')+':00'+(st.dayEnd>24?' hôm sau':'');
     $('#vH',sh).textContent=st.hour+' px/'+tr('ч');
   }
   $$('#sTheme button',sh).forEach(function(b){b.addEventListener('click',function(){
@@ -2201,7 +2259,7 @@ function openSettings(){
     if(a==='ds-')st.dayStart=Math.max(0,st.dayStart-1);
     if(a==='ds+')st.dayStart=Math.min(st.dayEnd-2,st.dayStart+1);
     if(a==='de-')st.dayEnd=Math.max(st.dayStart+2,st.dayEnd-1);
-    if(a==='de+')st.dayEnd=Math.min(24,st.dayEnd+1);
+    if(a==='de+')st.dayEnd=Math.min(28,st.dayEnd+1);   // Lịch Việt: tới 4h sáng hôm sau
     if(a==='h-')st.hour=Math.max(40,st.hour-8);
     if(a==='h+')st.hour=Math.min(120,st.hour+8);
     syncVals(); save(); render();
@@ -2521,7 +2579,7 @@ function scrollToTime(m,smooth){
 }
 function focusDay(){
   var l=onDay(S.date);
-  var m=l.length?l[0].start:(S.date===todayISO()?nowMin():dayMin()+120);
+  var m=l.length?l[0].start:(nowOn(S.date)!=null?nowOn(S.date):dayMin()+120);
   scrollToTime(m,false);
 }
 
@@ -2550,13 +2608,15 @@ function addDrafts(drafts){
     var f=d.fields;
     var start=(f.hour!=null)?f.hour*60+(f.minute||0):null;
     var dur=f.dur||S.settings.dur||60, pri=PRI_FROM_P[f.pri]!=null?PRI_FROM_P[f.pri]:1;
+    var date=f.date, back=(start!=null && inDay(start)!==start);   // 1h sáng = đêm của ngày hôm trước
+    if(back){ start+=1440; if(date) date=addDays(date,-1); }
     if(f.repeat){
       /* lịch lặp → chuỗi (series) của Planly; days: thứ Hai = 0 … Chủ nhật = 6 */
       S.series.push(normalizeSeries({id:uid(),title:f.title,start:start==null?9*60:start,dur:dur,pri:pri,
-        kind:f.repeat.freq==='daily'?'daily':'week',days:f.repeat.weekday?[f.repeat.weekday-1]:[],
+        kind:f.repeat.freq==='daily'?'daily':'week',days:f.repeat.weekday?[(f.repeat.weekday-1+(back?6:0))%7]:[],
         from:todayISO(),until:f.repeat.until,fixed:true}));
     }else{
-      S.tasks.push(normalize({id:uid(),title:f.title,date:f.date,start:f.date?start:null,dur:dur,pri:pri,
+      S.tasks.push(normalize({id:uid(),title:f.title,date:date,start:date?start:null,dur:dur,pri:pri,
         deadline:f.deadline,untilDone:f.untilDone,kind:d.kind}));
     }
     n++;
@@ -2566,6 +2626,12 @@ function addDrafts(drafts){
 }
 window.LichVietApp={openSheet:openSheet,closeSheet:closeSheet,toast:toast,addDrafts:addDrafts};
 $('#bQuick').addEventListener('click',openOneTask);
+$$('.bUndo').forEach(function(b){b.addEventListener('click',doUndo);});   // Lịch Việt: nút hoàn tác trên đầu
+/* Lịch Việt: bấm vào chỗ trống trong tab Việc cũng thêm việc */
+$('#backlog').addEventListener('click',function(e){
+  if(e.target.closest('.item,button,a,input,.sec-h')) return;
+  openOneTask();
+});
 $('#bSet2').addEventListener('click',openSettings);
 $('#bSet3').addEventListener('click',openSettings);
 $('#bSet4').addEventListener('click',openSettings);
@@ -2582,6 +2648,7 @@ function openOneTask(){
 }
 $('#fab').addEventListener('click',function(){
   if(S.view==='notes'){ newNote(); return; }
+  if(S.view==='list'){ openOneTask(); return; }          // Lịch Việt: ở tab Việc, + thêm một việc vào danh sách
   if(window.LichViet&&window.LichViet.openQuick) window.LichViet.openQuick();
   else openOneTask();
 });

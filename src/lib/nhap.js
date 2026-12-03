@@ -152,7 +152,7 @@ export function openQuick() {
   input.value = lastInput;
 
   const HINT = {
-    text: 'Mỗi dòng: ngày giờ phút việc [thời lượng] [p1-3] [hạn ...] [?]. Ví dụ: mai 9 30 làm bcao 1h p1 hạn 17h',
+    text: 'Mỗi dòng: ngày giờ phút việc [thời lượng] [p1-3] [hạn ...] [?]. Ví dụ: mai 9 30 làm bcao 1h p1 hạn 17h. Ngày: hnay, mai, hôm kia, t2…cn, 5/12; bỏ trống = hôm nay.',
     script: 'Mỗi dòng: - tên [45m] [@every t5 19h] [until 15/1] [@daily 6h30] [@4/12 9h] [!hạn] [p1-3] [#nhãn]',
   };
   const showMode = () => {

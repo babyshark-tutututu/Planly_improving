@@ -1,7 +1,7 @@
 // Chế độ Text theo khung (mục 6.1):
 //   "<ngày> <giờ> <phút> <việc...> [thời lượng] [p1|p2|p3] [hạn ...] [?]"
 // Cách đọc:
-//   1. Ba chữ đầu cố định: ngày, giờ, phút.
+//   1. Ba chữ đầu cố định: ngày, giờ, phút. Không ghi ngày (mở đầu bằng giờ) = hôm nay.
 //   2. Phần đuôi đọc TỪ CUỐI LÊN: '?', p1-3, thời lượng, "hạn ...". Gặp chữ lạ thì dừng.
 //   3. Chữ còn lại ở giữa là tên việc (có thay chữ viết tắt).
 //   4. validate() gắn cờ lỗi / cần xác nhận.
@@ -14,7 +14,7 @@ import { addDays, weekdayToken, nextWeekday, dayMonth, clock, duration, joinDate
 function readDate(tok, now) {
   const t = tok.toLowerCase();
   if (t === '-') return null;
-  if (t === 'hn') return addDays(now, 0);
+  if (t === 'hn' || t === 'hnay') return addDays(now, 0);
   if (t === 'mai') return addDays(now, 1);
   if (t === 'mốt' || t === 'mot') return addDays(now, 2);
   const wd = weekdayToken(t);
@@ -32,9 +32,21 @@ const joinedClock = s => {
 // Chữ đệm hay đứng trước thời lượng: "khoảng 2h", "cỡ 45p" → bỏ đi, không tính vào tên việc
 const FILLER = ['khoảng', 'khoang', 'cỡ', 'co', 'tầm', 'tam', 'chừng', 'trong'];
 
+// Ngày viết hai chữ → gộp thành một chữ để đọc như các ngày khác.
+// "hôm kia" ở app này = ngày sau ngày mai (theo quy ước của ông Khôi), giống "mốt".
+const TWO_WORD_DATE = { 'hôm nay': 'hn', 'hom nay': 'hn', 'hôm kia': 'mốt', 'hom kia': 'mốt' };
+// Tách dòng thành chữ. Không ghi ngày (dòng mở đầu bằng giờ, vd "9 30 ..." hay "19h30 ...") → thêm "hn" = hôm nay.
+function words(line) {
+  const w = line.trim().split(/\s+/).filter(Boolean);
+  const two = w.length > 1 ? TWO_WORD_DATE[(w[0] + ' ' + w[1]).toLowerCase()] : undefined;
+  if (two) w.splice(0, 2, two);
+  else if (w.length && (isNum(w[0]) || joinedClock(w[0]))) w.unshift('hn');
+  return w;
+}
+
 /** Dòng có đúng khung không (đúng thì đọc tại máy, khỏi gọi AI). */
 export function isFramed(line, now = new Date()) {
-  const w = line.trim().split(/\s+/);
+  const w = words(line);
   if (w.length < 3) return false;
   return readDate(w[0], now) !== undefined && (w[1] === '-' || isNum(w[1]) || !!joinedClock(w[1]));
 }
@@ -44,7 +56,7 @@ export function parseText(line, now = new Date(), abbrevDict = DEFAULT_ABBREV) {
   const d = newDraft('text', line);
   d.kind = KIND.FLEXIBLE;
   const f = d.fields;
-  const w = line.trim().split(/\s+/).filter(Boolean);
+  const w = words(line);
 
   // 1) Ngày
   const date = w.length ? readDate(w[0], now) : undefined;

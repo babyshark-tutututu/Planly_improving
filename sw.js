@@ -1,5 +1,5 @@
 /* Planly service worker: офлайн-кэш оболочки приложения. */
-const CACHE = 'planly-v1';
+const CACHE = 'lichviet-v2';   // đổi tên khi đổi cách cache để xóa bản cũ
 const ASSETS = [
   './', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png',
@@ -52,32 +52,27 @@ self.addEventListener('activate', e => {
   );
 });
 
+/* Lịch Việt: "hiện bản trong máy trước, cập nhật ngầm" (stale-while-revalidate).
+   Mở app là lấy ngay file đã lưu trong máy, không chờ mạng; cùng lúc tải bản mới về cất sẵn.
+   Vì vậy sau khi push bản mới: lần mở đầu vẫn là bản cũ, lần mở sau mới là bản mới. */
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        // в кэш кладём только удачные ответы со своего origin,
-        // иначе туда попадают страницы ошибок и приложение «залипает» на них
-        if (res.ok && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-        }
+  if (new URL(e.request.url).origin !== self.location.origin) return;   // gọi ra ngoài (AI…) thì đi thẳng mạng
+  if (e.request.cache === 'no-store') return;   // version.txt (kiểm tra bản mới) luôn hỏi mạng, không cất
+  e.respondWith(caches.open(CACHE).then(cache =>
+    cache.match(e.request, { ignoreSearch: true }).then(hit => {
+      const net = fetch(e.request).then(res => {
+        // chỉ cất câu trả lời tốt của chính trang mình, tránh cất trang lỗi
+        if (res.ok && res.type === 'basic') cache.put(e.request, res.clone()).catch(() => {});
         return res;
-      })
-      .catch(() =>
-        caches.match(e.request).then(hit => {
-          if (hit) return hit;
-          if (e.request.mode === 'navigate') {
-            return caches.match('./index.html').then(shell =>
-              shell || new Response(OFFLINE_PAGE, {
-                status: 200,
-                headers: { 'Content-Type': 'text/html; charset=utf-8' }
-              })
-            );
-          }
-          return Response.error();
-        })
-      )
-  );
+      });
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net.catch(() => {
+        if (e.request.mode !== 'navigate') return Response.error();
+        return cache.match('./index.html').then(shell =>
+          shell || new Response(OFFLINE_PAGE, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+        );
+      });
+    })
+  ));
 });

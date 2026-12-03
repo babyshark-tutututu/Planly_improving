@@ -54,6 +54,8 @@ p='index.html'; s=open(p).read()
 open(p,'w').write(s.replace('__BUILD__', sys.argv[1]))
 PYEOF
 
+# Lịch Việt: version.txt ở thư mục gốc để GitHub Pages phát; app thấy số khác thì hiện "Bản mới · Cập nhật"
+printf '%s' "$BUILD_STAMP" > version.txt
 echo "index.html собран ($(wc -c < index.html) байт, сборка $BUILD_STAMP)"
 
 # dist/ — ровно то, что уезжает на сервер

@@ -833,3 +833,27 @@ tests.push(
     }
   }
 );
+
+// ---------- Ngày viết tắt mới (03/12) ----------
+tests.push(
+  {
+    name: 'Text: "hnay" và "hôm nay" = hôm nay',
+    run: () => {
+      checkValid(parseText('hnay 9 30 đọc sách', NOW), textFields({ date: '2026-12-01' }));
+      checkValid(parseText('hôm nay 9 30 đọc sách', NOW), textFields({ date: '2026-12-01' }));
+    }
+  },
+  {
+    name: 'Text: "hôm kia" = ngày sau ngày mai',
+    run: () => {
+      checkValid(parseText('hôm kia 9 30 đọc sách', NOW), textFields({ date: '2026-12-03' }));
+    }
+  },
+  {
+    name: 'Text: không ghi ngày thì lấy hôm nay',
+    run: () => {
+      checkValid(parseText('9 30 đọc sách', NOW), textFields({ date: '2026-12-01' }));
+      checkValid(parseText('19h30 đọc sách', NOW), textFields({ date: '2026-12-01', hour: 19, minute: 30 }));
+    }
+  }
+);

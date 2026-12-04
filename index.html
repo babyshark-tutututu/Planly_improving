@@ -1714,6 +1714,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text-2);background:var(--chip);transition:transform .12s,background .15s}
 .ib:active{transform:scale(.9)}
 .ib[hidden]{display:none}
+.bUndo.off{opacity:.35}   /* Lịch Việt: nút ↶ luôn hiện, mờ khi chưa có gì để quay lại */
 .ib svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .loadbar{width:128px;height:3px;border-radius:2px;background:var(--chip);margin-top:9px;overflow:hidden}
 .loadbar i{display:block;height:100%;border-radius:2px;background:var(--accent);transition:width .35s ease}
@@ -1822,10 +1823,10 @@ body.kb .fmtpop{bottom:calc(var(--kb,0px) + 60px)}
 .hline>span{position:absolute;left:0;top:-7px;width:calc(var(--gutter) - 12px);text-align:right;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
 .now{position:absolute;left:calc(var(--gutter) - 6px);right:0;height:0;border-top:1.5px solid var(--red);z-index:5;pointer-events:none}
 .now::before{content:'';position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--red)}
-.block{position:absolute;background:var(--block);border-radius:12px;padding:5px 30px 5px 11px;overflow:hidden;
+.block{position:absolute;background:var(--block);border-radius:12px;padding:5px 40px 5px 15px;overflow:hidden;
   display:flex;flex-direction:column;justify-content:flex-start;touch-action:pan-y;
   transition:box-shadow .15s,transform .15s,opacity .15s}
-.block::before{content:'';position:absolute;left:4px;top:5px;bottom:5px;width:3px;border-radius:2px;background:var(--bar,var(--gray))}
+.block::before{content:'';position:absolute;left:4px;top:5px;bottom:5px;width:5px;border-radius:3px;background:var(--bar,var(--gray))}
 @supports (background:color-mix(in srgb,red 10%,white)){
   .block{background:color-mix(in srgb,var(--bar) 13%,var(--surface));
     box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--bar) 20%,transparent)}
@@ -1851,11 +1852,14 @@ body.kb .fmtpop{bottom:calc(var(--kb,0px) + 60px)}
 .block.done{opacity:.45}
 .block.done .bt{text-decoration:line-through}
 .block.dragging{z-index:20;box-shadow:var(--shadow);transform:scale(1.02);opacity:.95;background:var(--surface);transition:none}
-.bchk{position:absolute;top:5px;right:6px;width:20px;height:20px;border-radius:50%;border:1.6px solid var(--text-3);
+.bchk{position:absolute;top:5px;right:6px;width:28px;height:28px;border-radius:7px;border:2px solid var(--text-3);
   display:grid;place-items:center;z-index:3;background:transparent}
-.bchk svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0}
-.block.short .bchk{top:50%;margin-top:-9px;width:18px;height:18px}
+.bchk svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.block.short .bchk{top:50%;margin-top:-11px;width:22px;height:22px;border-radius:6px}
 .block .rz{position:absolute;left:0;right:0;bottom:0;height:14px;cursor:ns-resize}
+/* Lịch Việt: vùng chạm của vạch màu, rộng 26px cho dễ bấm (vạch nhìn thấy vẫn mảnh) */
+.block .grip{position:absolute;left:0;top:0;bottom:0;width:26px;z-index:2;cursor:grab}
+.block{cursor:ns-resize}
 .block .rz::after{content:'';position:absolute;left:50%;bottom:3px;width:22px;height:2.5px;margin-left:-11px;border-radius:2px;background:var(--text-3);opacity:0;transition:opacity .15s}
 .block:hover .rz::after{opacity:.5}
 .empty{position:absolute;left:var(--gutter);right:0;top:40%;text-align:center;color:var(--text-3);font-size:13px}
@@ -1870,9 +1874,9 @@ body.kb .fmtpop{bottom:calc(var(--kb,0px) + 60px)}
 .drow .dc{flex:1;min-width:0;padding-top:1px;display:block}
 .drow .dt{display:block;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drow .dm{display:block;font-size:12.5px;color:var(--text-2);margin-top:3px}
-.drow .rchk{width:22px;height:22px;border-radius:50%;border:1.7px solid var(--text-3);flex:none;align-self:center;
+.drow .rchk{width:28px;height:28px;border-radius:7px;border:2px solid var(--text-3);flex:none;align-self:center;
   display:grid;place-items:center;background:transparent}
-.drow .rchk svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.drow .rchk svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .drow{cursor:pointer}
 .drow .dm em{font-style:normal;color:var(--orange)}
 .drow.done{opacity:.5}
@@ -1926,14 +1930,20 @@ body.reorder .list{min-height:44px;outline:1px dashed var(--sep);outline-offset:
 .item{display:flex;align-items:center;gap:11px;background:var(--surface);border-radius:12px;padding:11px 12px;touch-action:pan-y}
 .item.floating{position:fixed;z-index:60;box-shadow:var(--shadow);transform:scale(1.02);pointer-events:none;margin:0}
 .ph{border-radius:12px;background:var(--chip);}
-.chk{width:22px;height:22px;border-radius:50%;border:1.7px solid var(--text-3);flex:none;display:grid;place-items:center}
-.chk svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.chk{width:28px;height:28px;border-radius:7px;border:2px solid var(--text-3);flex:none;display:grid;place-items:center}
+.chk svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .item.done .chk{background:var(--green);border-color:var(--green)}
 .item.done .chk svg{opacity:1}
 /* Lịch Việt: việc đã xong vẫn nằm trên lịch, ô tick tô xanh; ô "lấy lại" trong Lưu trữ có mũi tên */
 .block.done .bchk,.drow.done .rchk{background:var(--green);border-color:var(--green)}
 .block.done .bchk svg,.drow.done .rchk svg{opacity:1}
 #archive .chk svg{opacity:1;stroke:var(--text-2)}
+#archive .chk{border-radius:50%}   /* ô "lấy lại" giữ hình tròn để khác ô tick */
+/* Lịch Việt: hiệu ứng khi vừa tick: ô nảy lên, dấu ✓ được "vẽ" từ trái sang phải */
+@keyframes tickPop{0%{transform:scale(.7)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes tickDraw{from{stroke-dashoffset:22}to{stroke-dashoffset:0}}
+.pop .bchk,.pop .rchk,.pop .chk{animation:tickPop .35s cubic-bezier(.3,1.6,.5,1)}
+.pop .bchk svg,.pop .rchk svg,.pop .chk svg{stroke-dasharray:22;animation:tickDraw .3s .08s ease-out both}
 .item.done .it{text-decoration:line-through;color:var(--text-2)}
 .item .ic{flex:1;min-width:0}
 .item .it{font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1962,7 +1972,7 @@ body.note-open .tabbar{display:none}
 /* ---- sheet ---- */
 .bd{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;animation:fade .2s}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surface);border-radius:20px 20px 0 0;
-  max-height:92dvh;display:flex;flex-direction:column;animation:up .28s cubic-bezier(.2,.9,.3,1);box-shadow:var(--shadow)}
+  max-height:min(92dvh,calc(100dvh - var(--st) - 12px));display:flex;flex-direction:column;animation:up .28s cubic-bezier(.2,.9,.3,1);box-shadow:var(--shadow)}
 @keyframes up{from{transform:translateY(102%)}}
 @keyframes fade{from{opacity:0}}
 @media(min-width:700px){
@@ -2034,7 +2044,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <button data-m="list" aria-label="Список" data-i18n-aria="Список"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
       </div>
       <button class="ib" id="bQuick" aria-label="Thêm một việc"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
-      <button class="ib bUndo" hidden aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
+      <button class="ib bUndo off" aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
       <button class="ib" id="bSet1" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="striprow">
@@ -2053,7 +2063,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <p class="sub" id="lSub">Без времени</p>
       </div>
       <div class="grow"></div>
-      <button class="ib bUndo" hidden aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
+      <button class="ib bUndo off" aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
       <button class="ib" id="bSet2" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="foldersrow">
@@ -2070,7 +2080,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <p class="sub" id="nSub">Пусто</p>
       </div>
       <div class="grow"></div>
-      <button class="ib bUndo" hidden aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
+      <button class="ib bUndo off" aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
       <button class="ib" id="bSet4" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="scroll" id="notes"></div>
@@ -2103,7 +2113,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <p class="sub" id="aSub">Пусто</p>
       </div>
       <div class="grow"></div>
-      <button class="ib bUndo" hidden aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
+      <button class="ib bUndo off" aria-label="Hoàn tác"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
       <button class="ib" id="bSet3" aria-label="Настройки" data-i18n-aria="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.6 1.6 0 008 19.4a1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H2a2 2 0 110-4h.1A1.6 1.6 0 004.6 8a1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V2a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H22a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg></button>
     </div>
     <div class="scroll" id="archive"></div>
@@ -2177,7 +2187,7 @@ var WD=(function(){
   return out;
 })();
 var KEEP_DAYS=14;
-var BUILD='03.12 09:36'; if(BUILD.charAt(0)==='_') BUILD='dev';
+var BUILD='04.12 11:17'; if(BUILD.charAt(0)==='_') BUILD='dev';
 function isApp(){return !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));}
 var PRI=[{n:tr('Низкий'),c:'var(--gray)'},{n:tr('Средний'),c:'var(--accent)'},
          {n:tr('Высокий'),c:'var(--orange)'},{n:tr('Срочно'),c:'var(--red)'}];
@@ -2466,12 +2476,12 @@ function detachInstance(t){
 /* ---------- undo / toast ---------- */
 var undoSnap=null, toastT=0;
 function snapshot(){undoSnap=JSON.stringify({tasks:S.tasks,folders:S.folders,notes:S.notes,series:S.series});
-  $$('.bUndo').forEach(function(b){b.hidden=false;});}
+  $$('.bUndo').forEach(function(b){b.classList.remove('off');});}
 /* Lịch Việt: hoàn tác thao tác gần nhất (xóa, cất, đánh dấu xong…); nút ↶ trên đầu và nút trong thông báo dùng chung */
 function doUndo(){
-  if(!undoSnap) return;
+  if(!undoSnap){ toast('Chưa có gì để hoàn tác'); return; }
   var u=JSON.parse(undoSnap);S.tasks=u.tasks.map(normalize);S.folders=u.folders||[];S.notes=(u.notes||[]).map(normalizeNote);S.series=(u.series||[]).map(normalizeSeries);
-  undoSnap=null; $$('.bUndo').forEach(function(b){b.hidden=true;});
+  undoSnap=null; $$('.bUndo').forEach(function(b){b.classList.add('off');});
   save();render();
   var el=$('#toast'); if(el) el.parentNode.removeChild(el);
 }
@@ -2555,9 +2565,14 @@ function renderTimeline(){
   $$('.block',tl).forEach(function(el){ wireBlock(el, byId(el.dataset.id)); });
 }
 
+/* Lịch Việt: mỗi khối hụt BLOCK_GAP px ở đáy để hai việc liền nhau không dính màu vào nhau.
+   3px nhỏ hơn 5 phút trên lịch (khoảng 5px) nên không bị nhìn nhầm thành thời gian trống.
+   Muốn khe to/nhỏ hơn thì đổi số này. */
+var BLOCK_GAP=3;
+function blockH(t){ return Math.max(t.dur*pxMin()-BLOCK_GAP,17); }
 function blockHTML(t,l){
   l=l||{i:0,n:1};
-  var top=(t.start-dayMin())*pxMin(), h=Math.max(t.dur*pxMin(),20);
+  var top=(t.start-dayMin())*pxMin(), h=blockH(t);
   var w=(100/l.n), left='calc(var(--gutter) + (100% - var(--gutter)) * '+(l.i*w/100)+')';
   var width='calc((100% - var(--gutter)) * '+(w/100)+' - 4px)';
   var short=h<44;
@@ -2566,7 +2581,7 @@ function blockHTML(t,l){
     '<div class="bt">'+esc(t.title||tr('Без названия'))+'</div>'+
     '<div class="bm">'+hhmm(t.start)+(short?'':' – '+hhmm(t.start+t.dur)+' · '+durStr(t.dur))+(t.seriesId?' ↻':'')+'</div>'+
     '<button class="bchk" data-act="done" aria-label="'+tr('Выполнено')+'"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button>'+
-    '<div class="rz"></div></div>';
+    '<div class="grip" aria-hidden="true"></div><div class="rz"></div></div>';
 }
 
 function renderDayList(){
@@ -3404,7 +3419,7 @@ function wireBlock(el,t){
   var wrap=$('#tlwrap'), mode='move', s0=0, d0=0, y0=0, sc0=0, lastY=0, raf=0;
   function paint(){
     el.style.top=((t.start-dayMin())*pxMin())+'px';
-    var h=Math.max(t.dur*pxMin(),20); el.style.height=h+'px';
+    var h=blockH(t); el.style.height=h+'px';
     el.classList.toggle('short',h<44);
     $('.bm',el).textContent=hhmm(t.start)+(h<44?'':' – '+hhmm(t.start+t.dur)+' · '+durStr(t.dur))+(t.seriesId?' ↻':'');
   }
@@ -3429,7 +3444,8 @@ function wireBlock(el,t){
   pressDrag(el,{
     ignore:function(e){ return !!e.target.closest('[data-act]'); },
     start:function(e){
-      mode=e.target.closest('.rz')?'resize':'move';
+      /* Lịch Việt: giữ ở vạch màu bên trái (.grip) = dời cả việc; giữ ở phần màu nhạt còn lại = kéo dài/ngắn thời lượng */
+      mode=e.target.closest('.grip')?'move':'resize';
       s0=t.start; d0=t.dur; y0=e.clientY; sc0=wrap.scrollTop; lastY=e.clientY;
       el.classList.add('dragging'); raf=requestAnimationFrame(loop);
     },
@@ -3513,6 +3529,8 @@ function markDone(t){
   if(!t)return;
   var v=!t.done;
   snapshot(); setDone(t,v); save(); render(); toast(v?'Đã xong':'Bỏ đánh dấu xong',true);
+  /* vẽ lại xong thì gắn class "pop" cho đúng việc vừa tick để chạy hiệu ứng (chỉ khi tick, không chạy khi bỏ tick) */
+  if(v) $$('[data-id="'+t.id+'"]').forEach(function(el){ el.classList.add('pop'); });
 }
 
 function openPlanner(t){

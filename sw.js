@@ -1,11 +1,11 @@
 /* Planly service worker: офлайн-кэш оболочки приложения. */
-const CACHE = 'lichviet-v2';   // đổi tên khi đổi cách cache để xóa bản cũ
+const CACHE = 'lichviet-v3';   // đổi tên khi đổi cách cache để xóa bản cũ
 const ASSETS = [
   './', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png',
   // module Lịch Việt
   './src/main.js', './src/env.js',
-  './src/lib/model.js', './src/lib/abbrev.js', './src/lib/dates.js', './src/lib/nhap.js', './src/lib/ghiloi.js', './src/lib/parse-script.js',
+  './src/lib/model.js', './src/lib/abbrev.js', './src/lib/dates.js', './src/lib/nhap.js', './src/lib/lenh.js', './src/lib/ghiloi.js', './src/lib/parse-script.js',
   './src/lib/parse-text.js', './src/lib/validate.js', './src/lib/scheduler.js',
   './src/lib/history.js', './src/lib/backup.js', './src/lib/shortcuts.js',
   './src/lib/ai/gemini.js', './src/lib/ai/ner.js'

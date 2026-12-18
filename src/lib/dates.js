@@ -79,3 +79,89 @@ export function duration(tok) {
 export function joinDateTime(date, c) {
   return date + 'T' + pad(c.hour) + ':' + pad(c.minute);
 }
+
+// ---------------------------------------------------------------------------
+// Chữ chỉ ngày tiếng Việt (dùng chung cho Text và Script).
+// So khớp sau khi bỏ dấu (fold), nên gõ có dấu hay không dấu đều được:
+// "hôm nay" = "hom nay", "thứ sáu" = "thu sau", "chủ nhật" = "chu nhat".
+
+/** Bỏ dấu, đ → d, chữ thường. 'Thứ Sáu' → 'thu sau' */
+export function fold(s) {
+  return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
+}
+
+// Số ngày cộng thêm tính từ hôm nay. "hôm kia" ở app này = ngày sau ngày mai (theo quy ước của ông).
+const DAY_WORDS = {
+  'hn': 0, 'hnay': 0, 'nay': 0, 'hom nay': 0, 'bua nay': 0, 'hum nay': 0, 'ngay nay': 0,
+  'hom ni': 0, 'bua ni': 0,
+  'mai': 1, 'ngay mai': 1, 'bua mai': 1, 'sang mai': 1, 'toi mai': 1,
+  'mot': 2, 'ngay mot': 2, 'bua mot': 2, 'hom kia': 2, 'ngay kia': 2,
+  'hqua': -1, 'hom qua': -1, 'bua qua': -1,
+};
+// Thứ: thứ Hai = 1 … Chủ nhật = 7
+const WEEKDAY_WORDS = {
+  't2': 1, 'th2': 1, 'thu 2': 1, 'thu hai': 1, 'mon': 1,
+  't3': 2, 'th3': 2, 'thu 3': 2, 'thu ba': 2, 'tue': 2,
+  't4': 3, 'th4': 3, 'thu 4': 3, 'thu tu': 3, 'wed': 3,
+  't5': 4, 'th5': 4, 'thu 5': 4, 'thu nam': 4, 'thu': 4,   // 'thu' = Thursday (tiếng Anh)
+  't6': 5, 'th6': 5, 'thu 6': 5, 'thu sau': 5, 'fri': 5,
+  't7': 6, 'th7': 6, 'thu 7': 6, 'thu bay': 6, 'sat': 6,
+  'cn': 7, 'chu nhat': 7, 'chu nhut': 7, 'sun': 7,
+};
+// Chữ đi sau thứ: "thứ 6 tuần sau", "t3 tuần này"
+const WEEK_WORDS = { 'tuan sau': 1, 'tuan toi': 1, 'tuan nay': 0 };
+
+/** Ghép k chữ từ vị trí i rồi bỏ dấu. */
+const joinFold = (w, i, k) => (i + k <= w.length ? fold(w.slice(i, i + k).join(' ')) : null);
+
+/**
+ * Đọc thứ ở vị trí i (1 hoặc 2 chữ). Trả { wd: 1..7, n: số chữ đã dùng } hoặc null.
+ * Nhận: t2…t7, cn, th2, thứ 2, thứ hai, chủ nhật, mon…sun.
+ */
+export function readWeekday(w, i = 0) {
+  for (const k of [2, 1]) {
+    const key = joinFold(w, i, k);
+    if (key && WEEKDAY_WORDS[key]) return { wd: WEEKDAY_WORDS[key], n: k };
+  }
+  return null;
+}
+
+/** 'd/m', 'd/m/yy', 'd/m/yyyy' → 'YYYY-MM-DD'; sai → null. */
+export function dayMonthYear(tok, now) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(tok);
+  if (!m) return dayMonth(tok, now);
+  const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const day = Number(m[1]), month = Number(m[2]);
+  const d = new Date(y, month - 1, day);
+  return (d.getMonth() === month - 1 && d.getDate() === day) ? isoDate(d) : null;
+}
+
+/**
+ * Đọc chữ chỉ ngày bắt đầu ở vị trí i của mảng chữ `w`.
+ * Trả { iso: 'YYYY-MM-DD', n: số chữ đã dùng } hoặc null nếu không phải chữ chỉ ngày.
+ * Nhận: hn, hnay, nay, hôm nay, bữa nay, mai, ngày mai, mốt, hôm kia, ngày kia, hqua, hôm qua,
+ *       t2…cn, thứ 2, thứ hai, chủ nhật (+ "tuần sau" / "tuần này"), 5/12, 5/12/26, ngày 5/12.
+ */
+export function readDay(w, i, now) {
+  // "ngày 5/12"
+  if (w[i] && fold(w[i]) === 'ngay' && w[i + 1] && dayMonthYear(w[i + 1], now))
+    return { iso: dayMonthYear(w[i + 1], now), n: 2 };
+  if (w[i] && /^\d{1,2}\/\d{1,2}(\/\d{2}|\/\d{4})?$/.test(w[i])) {
+    const iso = dayMonthYear(w[i], now);
+    return iso ? { iso, n: 1 } : null;
+  }
+  for (const k of [2, 1]) {
+    const key = joinFold(w, i, k);
+    if (key && key in DAY_WORDS) return { iso: addDays(now, DAY_WORDS[key]), n: k };
+  }
+  const wd = readWeekday(w, i);
+  if (!wd) return null;
+  const week = joinFold(w, i + wd.n, 2);
+  if (week && week in WEEK_WORDS) {
+    // thứ đó của tuần này / tuần sau (tuần tính từ thứ Hai)
+    const monday = 1 - weekdayOf(now);
+    return { iso: addDays(now, monday + 7 * WEEK_WORDS[week] + wd.wd - 1), n: wd.n + 2 };
+  }
+  return { iso: nextWeekday(now, wd.wd), n: wd.n };
+}

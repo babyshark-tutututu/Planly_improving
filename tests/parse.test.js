@@ -1,6 +1,7 @@
 import { parseScript, parseScriptLines } from '../src/lib/parse-script.js';
 import { parseText, parseTextLines } from '../src/lib/parse-text.js';
 import { expand } from '../src/lib/abbrev.js';
+import { parseCommand, commandOf, findTargets } from '../src/lib/lenh.js';
 
 const NOW = new Date('2026-12-01T16:00:00+07:00'); // thứ Ba 01/12/2026
 
@@ -44,7 +45,7 @@ function checkShape(result) {
   }
 
   eq(typeof f.title, 'string', 'kiểu title');
-  eq([1, 2, 3].includes(f.pri), true, 'pri hợp lệ');
+  eq([1, 2, 3, 4].includes(f.pri), true, 'pri hợp lệ');
   eq(typeof f.untilDone, 'boolean', 'kiểu untilDone');
   eq(Array.isArray(f.tags), true, 'tags là mảng');
   eq(f.tags.every(tag => typeof tag === 'string'), true, 'tags chứa chuỗi');
@@ -854,6 +855,118 @@ tests.push(
     run: () => {
       checkValid(parseText('9 30 đọc sách', NOW), textFields({ date: '2026-12-01' }));
       checkValid(parseText('19h30 đọc sách', NOW), textFields({ date: '2026-12-01', hour: 19, minute: 30 }));
+    }
+  }
+);
+
+// ---------- Chữ chỉ ngày đầy đủ, p4, lệnh sửa/xoá (18/12) ----------
+// NOW = thứ Ba 01/12/2026
+tests.push(
+  {
+    name: 'Text: mọi kiểu "hôm nay"',
+    run: () => {
+      for (const w of ['hn', 'hnay', 'nay', 'hôm nay', 'hom nay', 'bữa nay', 'bua nay', 'hôm ni', 'Hôm Nay'])
+        checkValid(parseText(w + ' 9 30 đọc sách', NOW), textFields({ date: '2026-12-01' }));
+    }
+  },
+  {
+    name: 'Text: mai / ngày mai / bữa mai, mốt / ngày mốt / ngày kia, hôm qua',
+    run: () => {
+      for (const w of ['mai', 'ngày mai', 'ngay mai', 'bữa mai', 'tối mai'])
+        checkValid(parseText(w + ' 9 30 đọc sách', NOW), textFields({ date: '2026-12-02' }));
+      for (const w of ['mốt', 'mot', 'ngày mốt', 'bữa mốt', 'hôm kia', 'ngày kia'])
+        checkValid(parseText(w + ' 9 30 đọc sách', NOW), textFields({ date: '2026-12-03' }));
+      for (const w of ['hqua', 'hôm qua', 'bữa qua'])
+        checkFields(parseText(w + ' 9 30 đọc sách', NOW), textFields({ date: '2026-11-30' }));
+    }
+  },
+  {
+    name: 'Text: thứ viết đủ kiểu (t6, th6, thứ 6, thứ sáu, thu sau)',
+    run: () => {
+      for (const w of ['t6', 'th6', 'thứ 6', 'thứ sáu', 'Thứ Sáu', 'thu sau', 'thu 6'])
+        checkValid(parseText(w + ' 9 30 đọc sách', NOW), textFields({ date: '2026-12-04' }));
+      for (const w of ['cn', 'chủ nhật', 'chu nhat'])
+        checkValid(parseText(w + ' 9 30 đọc sách', NOW), textFields({ date: '2026-12-06' }));
+      checkValid(parseText('thứ bảy 9 30 đọc sách', NOW), textFields({ date: '2026-12-05' }));
+      checkValid(parseText('thứ tư 9 30 đọc sách', NOW), textFields({ date: '2026-12-02' }));
+    }
+  },
+  {
+    name: 'Text: "tuần sau" / "tuần này" sau thứ',
+    run: () => {
+      checkValid(parseText('thứ 6 tuần sau 9 30 đọc sách', NOW), textFields({ date: '2026-12-11' }));
+      checkValid(parseText('t2 tuần sau 9 30 đọc sách', NOW), textFields({ date: '2026-12-07' }));
+      checkValid(parseText('t6 tuần này 9 30 đọc sách', NOW), textFields({ date: '2026-12-04' }));
+    }
+  },
+  {
+    name: 'Text: ngày 5/12, 5/12/26, 05/12/2026',
+    run: () => {
+      for (const w of ['ngày 5/12', '5/12', '5/12/26', '05/12/2026'])
+        checkValid(parseText(w + ' 9 30 đọc sách', NOW), textFields({ date: '2026-12-05' }));
+    }
+  },
+  {
+    name: 'Text + Script: p4 = Thấp (mức thứ 4)',
+    run: () => {
+      checkValid(parseText('mai 9 30 đọc sách p4', NOW), textFields({ pri: 4 }));
+      checkValid(parseScript('- Đọc sách p4', NOW), scriptFields({ pri: 4 }));
+    }
+  },
+  {
+    name: 'Script: @mai 9h, @thứ 6 19h, @9h (hôm nay)',
+    run: () => {
+      checkValid(parseScript('- Đọc sách @mai 9h', NOW), scriptFields({ date: '2026-12-02', hour: 9, minute: 0 }));
+      checkValid(parseScript('- Đọc sách @thứ 6 19h', NOW), scriptFields({ date: '2026-12-04', hour: 19, minute: 0 }));
+      checkValid(parseScript('- Đọc sách @9h', NOW), scriptFields({ date: '2026-12-01', hour: 9, minute: 0 }));
+      checkValid(parseScript('- Đọc sách 1h @every thứ 5 19h', NOW),
+        scriptFields({ hour: 19, minute: 0, dur: 60, repeat: { freq: 'weekly', weekday: 4, until: null } }), 'fixed');
+    }
+  },
+  {
+    name: 'Lệnh: nhận đúng loại lệnh, dòng thường không phải lệnh',
+    run: () => {
+      eq(commandOf('xoá Toán').op, 'del', 'xoá');
+      eq(commandOf('- xóa Toán').op, 'del', 'xóa có gạch đầu');
+      eq(commandOf('dời họp => @9h').op, 'edit', 'dời');
+      eq(commandOf('xong bcao').op, 'done', 'xong');
+      eq(commandOf('để sau đọc sách').op, 'later', 'để sau');
+      eq(commandOf('vt hh = hóa học').op, 'abbr', 'vt');
+      eq(commandOf('bỏ vt hh').op, 'unabbr', 'bỏ vt');
+      eq(commandOf('- Toán 45m @every t2 7h'), null, 'dòng Script thường');
+      eq(commandOf('mai 9 30 đọc sách'), null, 'dòng Text thường');
+    }
+  },
+  {
+    name: 'Lệnh: xoá/sửa đọc tên, ngày, phần đổi',
+    run: () => {
+      const a = parseCommand('xoá Toán @5/12', NOW);
+      eq([a.errors, a.cmd.target.title, a.cmd.target.date], [[], 'Toán', '2026-12-05'], 'xoá 1 buổi');
+      const b = parseCommand('dời họp nhóm @mai => @t6 19h', NOW);
+      eq([b.errors, b.cmd.target.date, b.cmd.patch.fields.date, b.cmd.patch.fields.hour, Object.keys(b.cmd.patch.given).sort()],
+        [[], '2026-12-02', '2026-12-04', 19, ['date', 'time']], 'dời');
+      const c = parseCommand('sửa Toán => 1h30m until 15/1', NOW);
+      eq([c.errors, c.cmd.patch.fields.dur, c.cmd.patch.until], [[], 90, '2027-01-15'], 'sửa thời lượng + until');
+      eq(parseCommand('sửa Toán', NOW).errors.length > 0, true, 'sửa thiếu =>');
+      const d = parseCommand('vt hh = hóa học', NOW);
+      eq([d.cmd.from, d.cmd.to, d.errors], ['hh', 'hóa học', []], 'vt');
+    }
+  },
+  {
+    name: 'Lệnh: tìm việc khớp tên (bỏ dấu), lịch lặp, một buổi',
+    run: () => {
+      const tasks = [
+        { id: 'a', title: 'Họp nhóm', date: '2026-12-02', start: 600, done: false, later: false, seriesId: null },
+        { id: 'b', title: 'Toán', date: '2026-12-07', start: 420, done: false, later: false, seriesId: 's1' },
+        { id: 'c', title: 'Họp nhóm cũ', date: '2026-11-20', start: 600, done: false, later: false, seriesId: null },
+      ];
+      const series = [{ id: 's1', title: 'Toán', kind: 'week', days: [0] }];
+      const f = (line) => findTargets(parseCommand(line, NOW).cmd, tasks, series, '2026-12-01');
+      eq(f('xoá hop nhom').tasks.map(t => t.id), ['a'], 'trùng tên, bỏ việc đã qua');
+      eq(f('xoá Toán').series.map(x => x.id), ['s1'], 'xoá cả lịch lặp');
+      eq(f('xoá Toán @7/12').tasks.map(t => t.id), ['b'], 'một buổi');
+      eq(f('xoá họp').fuzzy, true, 'chỉ khớp một phần');
+      eq(f('xoá không có').tasks.length, 0, 'không thấy');
     }
   }
 );

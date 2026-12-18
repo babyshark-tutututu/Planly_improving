@@ -12,11 +12,12 @@ import * as shortcuts from './lib/shortcuts.js';
 import * as gemini from './lib/ai/gemini.js';
 import * as ner from './lib/ai/ner.js';
 import { openQuick } from './lib/nhap.js';
+import * as lenh from './lib/lenh.js';
 import { openBugNote } from './lib/ghiloi.js';
 
 window.LichViet = {
   ENV, model, abbrev, parseScript, parseText, isFramed, validate,
-  scheduler, history, backup, shortcuts, ai: { gemini, ner }, openQuick, openBugNote,
+  scheduler, history, backup, shortcuts, ai: { gemini, ner }, openQuick, openBugNote, lenh,
 };
 
 if (ENV.MODE === 'dev') console.log('[LichViet] đã nạp module', ENV.APP_VERSION);

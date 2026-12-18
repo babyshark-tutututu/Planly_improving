@@ -4,10 +4,11 @@
 //
 // Mẹo học HTML: mọi thứ hiện trên màn hình ở đây đều là một chuỗi HTML (xem hàm rowHTML),
 // được gán vào trang bằng innerHTML. Sửa chuỗi đó là thấy giao diện đổi.
-import { parseScriptLines } from './parse-script.js';
-import { parseTextLines } from './parse-text.js';
+import { parseScript } from './parse-script.js';
+import { parseText } from './parse-text.js';
 import { validate } from './validate.js';
-import { loadDict } from './abbrev.js';
+import { loadDict, saveDict } from './abbrev.js';
+import { parseMixed, findTargets, OP_NAME } from './lenh.js';
 
 // CSS riêng cho bảng nháp, chèn vào trang một lần.
 const CSS = `
@@ -27,6 +28,10 @@ const CSS = `
 .nh-msg{grid-column:1/-1;font-size:13px}
 .nh-msg.e{color:var(--red)} .nh-msg.a{color:var(--orange)}
 .nh-rep{grid-column:1/-1;font-size:13px;color:var(--accent);font-weight:600}
+.nh-row.cmd{border-left-color:var(--text-3)}
+.nh-row.cmd.err{border-left-color:var(--red)} .nh-row.cmd.ask{border-left-color:var(--orange)}
+.nh-op{grid-column:1/-1;font-size:15px;font-weight:600}
+.nh-hit{grid-column:1/-1;font-size:13px;color:var(--text-2);display:flex;flex-direction:column;gap:2px}
 `;
 function addCSS() {
   if (document.getElementById('nh-css')) return;
@@ -65,8 +70,57 @@ let mode = 'text';     // 'script' hoặc 'text'
 let drafts = [];       // các nháp sau khi bấm Đọc
 let lastInput = '';    // giữ lại chữ đã gõ khi mở lại bảng
 
+// Một việc / lịch lặp khớp lệnh → một dòng chữ để người dùng xem trước
+const hitText = x => x.kind === 'week' || x.kind === 'daily'
+  ? esc(x.title) + ' · lịch lặp ' + (x.kind === 'daily' ? 'hằng ngày' : (x.days || []).map(i => THU[i + 1]).join(', '))
+  : esc(x.title) + (x.date ? ' · ' + showDate(x.date) : ' · chưa xếp ngày')
+    + (x.start != null ? ' ' + pad(Math.floor(x.start / 60) % 24) + ':' + pad(x.start % 60) : '') + (x.done ? ' (đã xong)' : '');
+
+/** Hàng của một dòng lệnh (xoá, sửa, xong, để sau, viết tắt): chỉ xem trước, không có ô sửa. */
+function cmdHTML(d, i) {
+  const c = d.cmd || {};
+  const cls = d.errors.length ? 'err' : (d.needsConfirm.length ? 'ask' : '');
+  let what = '';
+  if (c.op === 'abbr') what = `<div class="nh-hit">${esc(c.from)} → ${esc(c.to)}</div>`;
+  else if (c.op === 'unabbr') what = `<div class="nh-hit">bỏ "${esc(c.from)}"</div>`;
+  else if (d.match) {
+    const all = [...d.match.series, ...d.match.tasks];
+    what = `<div class="nh-hit">${all.slice(0, 6).map(x => '• ' + hitText(x)).join('<br>')}${all.length > 6 ? '<br>… và ' + (all.length - 6) + ' việc nữa' : ''}</div>`;
+  }
+  return `
+  <div class="nh-row cmd ${cls}" data-i="${i}">
+    <div class="raw">${esc(d.raw)}</div>
+    <div class="nh-op">${OP_NAME[c.op] || 'Lệnh'}${d.match ? ' · ' + (d.match.series.length + d.match.tasks.length) + ' mục' : ''}</div>
+    ${what}
+    ${d.errors.map(m => `<div class="nh-msg e">✕ ${esc(m)}</div>`).join('')}
+    ${d.needsConfirm.map(m => `<div class="nh-msg a">? ${esc(m)}</div>`).join('')}
+    ${d.needsConfirm.length && !d.errors.length
+      ? `<label class="nh-chk"><input type="checkbox" data-k="ok" ${d.ok ? 'checked' : ''}>Đúng rồi, làm đi</label>` : ''}
+  </div>`;
+}
+
+/** Lệnh xoá/sửa/xong/để sau: tìm việc khớp trong lịch, rồi gắn lỗi / câu hỏi xác nhận. */
+function checkCommand(d) {
+  const c = d.cmd;
+  if (!c || !c.target || d.errors.length) return;
+  const st = window.LichVietApp.state();
+  d.match = findTargets(c, st.tasks, st.series, st.today);
+  const n = d.match.tasks.length + d.match.series.length;
+  if (!n) { d.errors.push('không tìm thấy việc "' + c.target.title + '"' + (c.target.date ? ' ngày ' + showDate(c.target.date) : '')); return; }
+  const g = c.patch ? c.patch.given : {};
+  if (c.op === 'edit' && d.match.series.length && g.date)
+    d.errors.push('lịch lặp không có ngày riêng; muốn đổi một buổi thì ghi @ngày bên trái, vd: dời Toán @5/1 => @6/1 9h');
+  if (c.op === 'edit' && d.match.tasks.length && g.repeat)
+    d.errors.push('việc một lần không đổi thành lịch lặp được; xoá rồi thêm dòng mới');
+  if (d.errors.length) return;
+  if (d.match.fuzzy) d.needsConfirm.push('không có việc trùng tên y hệt, đây là các việc có chứa chữ "' + c.target.title + '"');
+  if (c.op === 'del' && d.match.series.length) d.needsConfirm.push('xoá cả lịch lặp (các buổi đã qua vẫn giữ)');
+  if (n > 1) d.needsConfirm.push('khớp ' + n + ' mục, làm hết?');
+}
+
 /** Một hàng nháp = một khối HTML có các ô sửa được. */
 function rowHTML(d, i) {
+  if (d.source === 'lenh') return cmdHTML(d, i);
   const f = d.fields;
   const time = f.hour != null ? pad(f.hour) + ':' + pad(f.minute || 0) : '';
   const cls = d.errors.length ? 'err' : (d.needsConfirm.length ? 'ask' : '');
@@ -85,7 +139,8 @@ function rowHTML(d, i) {
     <label>Ưu tiên<select data-k="pri">
       <option value="1" ${f.pri === 1 ? 'selected' : ''}>p1 Cao</option>
       <option value="2" ${f.pri === 2 ? 'selected' : ''}>p2 Vừa</option>
-      <option value="3" ${f.pri === 3 ? 'selected' : ''}>p3 Thấp</option></select></label>
+      <option value="3" ${f.pri === 3 ? 'selected' : ''}>p3 Hơi thấp</option>
+      <option value="4" ${f.pri === 4 ? 'selected' : ''}>p4 Thấp</option></select></label>
     <label class="full">Hạn chót<input data-k="deadline" inputmode="numeric" placeholder="dd/mm/yy hh:mm"
       value="${f.deadline ? showDate(f.deadline.slice(0, 10)) + ' ' + f.deadline.slice(11, 16) : ''}"></label>
     <label class="nh-chk"><input type="checkbox" data-k="untilDone" ${f.untilDone ? 'checked' : ''}>Làm đến khi xong</label>
@@ -152,8 +207,8 @@ export function openQuick() {
   input.value = lastInput;
 
   const HINT = {
-    text: 'Mỗi dòng: ngày giờ phút việc [thời lượng] [p1-3] [hạn ...] [?]. Ví dụ: mai 9 30 làm bcao 1h p1 hạn 17h. Ngày: hnay, mai, hôm kia, t2…cn, 5/12; bỏ trống = hôm nay.',
-    script: 'Mỗi dòng: - tên [45m] [@every t5 19h] [until 15/1] [@daily 6h30] [@4/12 9h] [!hạn] [p1-3] [#nhãn]',
+    text: 'Mỗi dòng: ngày giờ phút việc [thời lượng] [p1-4] [hạn ...] [?]. Ví dụ: mai 9 30 làm bcao 1h p1 hạn 17h. Ngày: hnay, nay, mai, mốt, hôm kia, thứ 6, t6 tuần sau, 5/12; bỏ trống = hôm nay. p1 Cao, p2 Vừa, p3 Hơi thấp, p4 Thấp.',
+    script: 'Mỗi dòng: - tên [45m] [@every t5 19h] [until 15/1] [@daily 6h30] [@4/12 9h | @mai 9h] [!hạn] [p1-4] [#nhãn]. Sửa việc cũ: xoá Toán @5/1 · dời họp @mai => @t6 19h · sửa Toán => 1h30m · xong bcao · để sau đọc sách · vt hh = hóa học',
   };
   const showMode = () => {
     sh.querySelectorAll('#nhMode button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
@@ -169,7 +224,9 @@ export function openQuick() {
   $('#nhRead').addEventListener('click', () => {
     lastInput = input.value;
     const now = new Date();
-    drafts = mode === 'text' ? parseTextLines(input.value, now, loadDict()) : parseScriptLines(input.value, now);
+    // dòng lệnh (xoá/sửa/xong/vt…) đọc bằng lenh.js, dòng thường đọc theo chế độ đang chọn
+    drafts = parseMixed(input.value, mode === 'text' ? parseText : parseScript, now, loadDict());
+    drafts.forEach(checkCommand);
     list.innerHTML = drafts.length ? drafts.map(rowHTML).join('') : '<div class="hint">Chưa có dòng nào.</div>';
   });
 
@@ -187,10 +244,22 @@ export function openQuick() {
                 (wait ? wait + ' dòng cần xác nhận (cam)' : '') + '. Sửa hoặc tick "Đúng rồi" trước.');
       return;
     }
-    const n = app.addDrafts(drafts);
+    // từ viết tắt: ghi vào từ điển trên máy (không nằm trong lịch nên không hoàn tác bằng ↶)
+    const ab = drafts.filter(d => d.cmd && (d.cmd.op === 'abbr' || d.cmd.op === 'unabbr'));
+    if (ab.length) {
+      let dict = loadDict().filter(x => !ab.some(d => d.cmd.from === x.from.toLowerCase()));
+      ab.forEach(d => { if (d.cmd.op === 'abbr') dict.push({ from: d.cmd.from, to: d.cmd.to, enabled: true }); });
+      saveDict(dict);
+    }
+    const rest = drafts.filter(d => !ab.includes(d));
+    const r = rest.length ? app.addDrafts(rest) : { add: 0, cmd: 0 };
     drafts = []; lastInput = '';
     app.closeSheet();
-    app.toast('Đã thêm ' + n + ' việc', true);
+    const parts = [];
+    if (r.add) parts.push('thêm ' + r.add + ' việc');
+    if (r.cmd) parts.push('đổi ' + r.cmd + ' mục');
+    if (ab.length) parts.push(ab.length + ' từ viết tắt');
+    app.toast('Đã ' + (parts.join(', ') || 'xong'), r.add + r.cmd > 0);
   });
 
   setTimeout(() => input.focus(), 250);

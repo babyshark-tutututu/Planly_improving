@@ -1,5 +1,5 @@
 // Chế độ Text theo khung (mục 6.1):
-//   "<ngày> <giờ> <phút> <việc...> [thời lượng] [p1|p2|p3] [hạn ...] [?]"
+//   "<ngày> <giờ> <phút> <việc...> [thời lượng] [p1|p2|p3|p4] [hạn ...] [?]"
 // Cách đọc:
 //   1. Ba chữ đầu cố định: ngày, giờ, phút. Không ghi ngày (mở đầu bằng giờ) = hôm nay.
 //   2. Phần đuôi đọc TỪ CUỐI LÊN: '?', p1-3, thời lượng, "hạn ...". Gặp chữ lạ thì dừng.
@@ -8,19 +8,12 @@
 import { newDraft, KIND } from './model.js';
 import { expand, DEFAULT_ABBREV } from './abbrev.js';
 import { validate } from './validate.js';
-import { addDays, weekdayToken, nextWeekday, dayMonth, clock, duration, joinDateTime } from './dates.js';
+import { addDays, dayMonth, clock, duration, joinDateTime, readDay } from './dates.js';
 
-/** Chữ đầu dòng → 'YYYY-MM-DD'; '-' → null; không hiểu → undefined. */
-function readDate(tok, now) {
-  const t = tok.toLowerCase();
-  if (t === '-') return null;
-  if (t === 'hn' || t === 'hnay') return addDays(now, 0);
-  if (t === 'mai') return addDays(now, 1);
-  if (t === 'mốt' || t === 'mot') return addDays(now, 2);
-  const wd = weekdayToken(t);
-  if (wd) return nextWeekday(now, wd);
-  const dm = dayMonth(t, now);       // không tự sang năm sau: ngày đã qua thì validate hỏi lại
-  return dm === null ? undefined : dm;
+/** Chữ đầu dòng → 'YYYY-MM-DD'; '-' → null; không hiểu → undefined. (Chữ ngày đã được words() đổi sẵn ra YYYY-MM-DD.) */
+function readDate(tok) {
+  if (tok === '-') return null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(tok) ? tok : undefined;
 }
 
 const isNum = s => /^\d{1,2}$/.test(s);
@@ -32,23 +25,23 @@ const joinedClock = s => {
 // Chữ đệm hay đứng trước thời lượng: "khoảng 2h", "cỡ 45p" → bỏ đi, không tính vào tên việc
 const FILLER = ['khoảng', 'khoang', 'cỡ', 'co', 'tầm', 'tam', 'chừng', 'trong'];
 
-// Ngày viết hai chữ → gộp thành một chữ để đọc như các ngày khác.
-// "hôm kia" ở app này = ngày sau ngày mai (theo quy ước của ông Khôi), giống "mốt".
-const TWO_WORD_DATE = { 'hôm nay': 'hn', 'hom nay': 'hn', 'hôm kia': 'mốt', 'hom kia': 'mốt' };
-// Tách dòng thành chữ. Không ghi ngày (dòng mở đầu bằng giờ, vd "9 30 ..." hay "19h30 ...") → thêm "hn" = hôm nay.
-function words(line) {
+// Tách dòng thành chữ, rồi đổi phần ngày ở đầu dòng ra 'YYYY-MM-DD' (xem readDay trong dates.js:
+// hn, hnay, nay, hôm nay, bữa nay, mai, mốt, hôm kia, hqua, t2…cn, thứ 6, thứ sáu tuần sau, 5/12, 5/12/26…).
+// Không ghi ngày (dòng mở đầu bằng giờ, vd "9 30 ..." hay "19h30 ...") → hôm nay.
+function words(line, now) {
   const w = line.trim().split(/\s+/).filter(Boolean);
-  const two = w.length > 1 ? TWO_WORD_DATE[(w[0] + ' ' + w[1]).toLowerCase()] : undefined;
-  if (two) w.splice(0, 2, two);
-  else if (w.length && (isNum(w[0]) || joinedClock(w[0]))) w.unshift('hn');
+  if (!w.length || w[0] === '-') return w;
+  const day = readDay(w, 0, now);
+  if (day) w.splice(0, day.n, day.iso);
+  else if (isNum(w[0]) || joinedClock(w[0])) w.unshift(addDays(now, 0));
   return w;
 }
 
 /** Dòng có đúng khung không (đúng thì đọc tại máy, khỏi gọi AI). */
 export function isFramed(line, now = new Date()) {
-  const w = words(line);
+  const w = words(line, now);
   if (w.length < 3) return false;
-  return readDate(w[0], now) !== undefined && (w[1] === '-' || isNum(w[1]) || !!joinedClock(w[1]));
+  return readDate(w[0]) !== undefined && (w[1] === '-' || isNum(w[1]) || !!joinedClock(w[1]));
 }
 
 /** Đọc MỘT dòng, trả về một bản nháp (xem newDraft trong model.js). */
@@ -56,10 +49,10 @@ export function parseText(line, now = new Date(), abbrevDict = DEFAULT_ABBREV) {
   const d = newDraft('text', line);
   d.kind = KIND.FLEXIBLE;
   const f = d.fields;
-  const w = words(line);
+  const w = words(line, now);
 
   // 1) Ngày
-  const date = w.length ? readDate(w[0], now) : undefined;
+  const date = w.length ? readDate(w[0]) : undefined;
   if (date === undefined) d.errors.push('không hiểu ngày "' + (w[0] || '') + '"');
   else f.date = date;
 
@@ -88,7 +81,7 @@ export function parseText(line, now = new Date(), abbrevDict = DEFAULT_ABBREV) {
 
     if (last === '?') { f.untilDone = true; rest.pop(); continue; }
 
-    if (/^p[1-3]$/i.test(last)) { f.pri = Number(last[1]); rest.pop(); continue; }
+    if (/^p[1-4]$/i.test(last)) { f.pri = Number(last[1]); rest.pop(); continue; }
 
     // "hạn 5/12 17h"
     if (prev2 && prev2.toLowerCase() === 'hạn' && dayMonth(prev, now) && clock(last)) {

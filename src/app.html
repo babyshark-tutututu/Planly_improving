@@ -186,7 +186,7 @@ body.kb .fmtpop{bottom:calc(var(--kb,0px) + 60px)}
 .hline>span{position:absolute;left:0;top:-7px;width:calc(var(--gutter) - 12px);text-align:right;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
 .now{position:absolute;left:calc(var(--gutter) - 6px);right:0;height:0;border-top:1.5px solid var(--red);z-index:5;pointer-events:none}
 .now::before{content:'';position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--red)}
-.block{position:absolute;background:var(--block);border-radius:12px;padding:5px 40px 5px 15px;overflow:hidden;
+.block{position:absolute;background:var(--block);border-radius:12px;padding:5px 48px 5px 15px;overflow:hidden;
   display:flex;flex-direction:column;justify-content:flex-start;touch-action:pan-y;
   transition:box-shadow .15s,transform .15s,opacity .15s}
 .block::before{content:'';position:absolute;left:4px;top:5px;bottom:5px;width:5px;border-radius:3px;background:var(--bar,var(--gray))}
@@ -215,10 +215,14 @@ body.kb .fmtpop{bottom:calc(var(--kb,0px) + 60px)}
 .block.done{opacity:.45}
 .block.done .bt{text-decoration:line-through}
 .block.dragging{z-index:20;box-shadow:var(--shadow);transform:scale(1.02);opacity:.95;background:var(--surface);transition:none}
-.bchk{position:absolute;top:5px;right:6px;width:28px;height:28px;border-radius:7px;border:2px solid var(--text-3);
+.bchk{position:absolute;top:5px;right:6px;width:34px;height:34px;border-radius:9px;border:2.5px solid var(--text-3);
   display:grid;place-items:center;z-index:3;background:transparent}
-.bchk svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0}
-.block.short .bchk{top:50%;margin-top:-11px;width:22px;height:22px;border-radius:6px}
+.bchk svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.block.short .bchk{top:2px;bottom:2px;margin:auto 0;height:auto;max-height:26px;width:auto;aspect-ratio:1;border-radius:6px;border-width:2px}
+.block.short .bchk svg{width:16px;height:16px}
+/* Lịch Việt: vùng bấm của ô tick rộng hơn ô nhìn thấy, bấm trượt một chút vẫn trúng */
+.bchk::after,.drow .rchk::after,.chk::after{content:'';position:absolute;inset:-8px}
+.drow .rchk,.chk{position:relative}
 .block .rz{position:absolute;left:0;right:0;bottom:0;height:14px;cursor:ns-resize}
 /* Lịch Việt: vùng chạm của vạch màu, rộng 26px cho dễ bấm (vạch nhìn thấy vẫn mảnh) */
 .block .grip{position:absolute;left:0;top:0;bottom:0;width:26px;z-index:2;cursor:grab}
@@ -237,9 +241,9 @@ body.kb .fmtpop{bottom:calc(var(--kb,0px) + 60px)}
 .drow .dc{flex:1;min-width:0;padding-top:1px;display:block}
 .drow .dt{display:block;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drow .dm{display:block;font-size:12.5px;color:var(--text-2);margin-top:3px}
-.drow .rchk{width:28px;height:28px;border-radius:7px;border:2px solid var(--text-3);flex:none;align-self:center;
+.drow .rchk{width:34px;height:34px;border-radius:9px;border:2.5px solid var(--text-3);flex:none;align-self:center;
   display:grid;place-items:center;background:transparent}
-.drow .rchk svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.drow .rchk svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .drow{cursor:pointer}
 .drow .dm em{font-style:normal;color:var(--orange)}
 .drow.done{opacity:.5}
@@ -293,8 +297,8 @@ body.reorder .list{min-height:44px;outline:1px dashed var(--sep);outline-offset:
 .item{display:flex;align-items:center;gap:11px;background:var(--surface);border-radius:12px;padding:11px 12px;touch-action:pan-y}
 .item.floating{position:fixed;z-index:60;box-shadow:var(--shadow);transform:scale(1.02);pointer-events:none;margin:0}
 .ph{border-radius:12px;background:var(--chip);}
-.chk{width:28px;height:28px;border-radius:7px;border:2px solid var(--text-3);flex:none;display:grid;place-items:center}
-.chk svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.chk{width:34px;height:34px;border-radius:9px;border:2.5px solid var(--text-3);flex:none;display:grid;place-items:center}
+.chk svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .item.done .chk{background:var(--green);border-color:var(--green)}
 .item.done .chk svg{opacity:1}
 /* Lịch Việt: việc đã xong vẫn nằm trên lịch, ô tick tô xanh; ô "lấy lại" trong Lưu trữ có mũi tên */
@@ -1991,22 +1995,44 @@ function openSheet(html){
   return sheetEl;
 }
 /* Lịch Việt: kéo thanh xám (hoặc phần tiêu đề) xuống để đóng bảng, như app iPhone */
+/* Lịch Việt: vuốt xuống để đóng bảng.
+   - Kéo ở thanh xám / hàng tiêu đề: như cũ (kéo 110px, hoặc vuốt nhanh 40px).
+   - Kéo ở phần nội dung: chỉ khi nội dung đang ở trên cùng, và phải vuốt NHANH + DÀI
+     (≥140px trong 0,45 giây, hoặc kéo hẳn ≥ 45% chiều cao bảng), để không nhầm với vuốt lướt nội dung. */
 function swipeToClose(sh){
-  var y0=null,dy=0,t0=0;
+  var y0=null,x0=0,dy=0,t0=0,fromBody=false,body=null,live=false;
   sh.addEventListener('touchstart',function(e){
-    if(window.innerWidth>=700||!e.target.closest('.grab,.sh-h')||e.target.closest('button,input,textarea,select')) return;
-    y0=e.touches[0].clientY; dy=0; t0=Date.now(); sh.style.transition='none'; sh.style.animation='none';
+    if(window.innerWidth>=700||e.touches.length!==1||e.target.closest('input,textarea,select,[contenteditable]')) return;
+    fromBody=!e.target.closest('.grab,.sh-h');
+    body=e.target.closest('.sh-b');
+    if(fromBody&&body&&body.scrollTop>0) return;          // nội dung chưa ở trên cùng → để lướt bình thường
+    if(!fromBody&&e.target.closest('button')) return;
+    y0=e.touches[0].clientY; x0=e.touches[0].clientX; dy=0; t0=Date.now(); live=!fromBody;
+    if(live){ sh.style.transition='none'; sh.style.animation='none'; }
   },{passive:true});
   sh.addEventListener('touchmove',function(e){
     if(y0==null) return;
-    dy=Math.max(0,e.touches[0].clientY-y0);
+    var d=e.touches[0].clientY-y0, dx=Math.abs(e.touches[0].clientX-x0);
+    if(!live){
+      // bắt đầu kéo bảng khi đã chắc là vuốt xuống (không phải lướt lên hay vuốt ngang)
+      if(d<-6||dx>d){ y0=null; return; }
+      if(d<12) return;
+      if(body&&body.scrollTop>0){ y0=null; return; }
+      live=true; sh.style.transition='none'; sh.style.animation='none';
+    }
+    dy=Math.max(0,d);
     sh.style.transform='translateY('+dy+'px)';
     if(e.cancelable) e.preventDefault();
   },{passive:false});
   function end(){
-    if(y0==null) return;
-    y0=null; sh.style.transition='transform .2s';
-    if(dy>110||(dy>40&&Date.now()-t0<250)){
+    if(y0==null){ return; }
+    y0=null;
+    if(!live) return;
+    live=false; sh.style.transition='transform .2s';
+    var ms=Date.now()-t0, close=fromBody
+      ? ((dy>=140&&ms<450)||dy>sh.offsetHeight*0.45)
+      : (dy>110||(dy>40&&ms<250));
+    if(close){
       sh.style.transform='translateY(100%)';
       setTimeout(function(){ if(sheetEl===sh) closeSheet(); },180);
     } else sh.style.transform='';

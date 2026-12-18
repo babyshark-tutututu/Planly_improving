@@ -143,6 +143,7 @@ function rowHTML(d, i) {
       <option value="4" ${f.pri === 4 ? 'selected' : ''}>p4 Thấp</option></select></label>
     <label class="full">Hạn chót<input data-k="deadline" inputmode="numeric" placeholder="dd/mm/yy hh:mm"
       value="${f.deadline ? showDate(f.deadline.slice(0, 10)) + ' ' + f.deadline.slice(11, 16) : ''}"></label>
+    <label class="full">Ghi chú<input data-k="note" value="${esc(f.note)}" placeholder="(trống)"></label>
     <label class="nh-chk"><input type="checkbox" data-k="untilDone" ${f.untilDone ? 'checked' : ''}>Làm đến khi xong</label>
     ${d.errors.map(m => `<div class="nh-msg e">✕ ${esc(m)}</div>`).join('')}
     ${d.needsConfirm.map(m => `<div class="nh-msg a">? ${esc(m)}</div>`).join('')}
@@ -158,6 +159,7 @@ function onEdit(e, box) {
   const d = drafts[Number(row.dataset.i)], f = d.fields;
   if (k === 'ok') { d.ok = el.checked; return; }
   if (k === 'title') f.title = el.value;
+  if (k === 'note') { f.note = el.value; return; }
   const bad = [];                                       // ô gõ sai định dạng
   if (k === 'date') { const v = readDate(el.value); if (v === undefined) bad.push('ngày phải dạng dd/mm/yy'); else f.date = v; }
   if (k === 'time') {
@@ -207,8 +209,8 @@ export function openQuick() {
   input.value = lastInput;
 
   const HINT = {
-    text: 'Mỗi dòng: ngày giờ phút việc [thời lượng] [p1-4] [hạn ...] [?]. Ví dụ: mai 9 30 làm bcao 1h p1 hạn 17h. Ngày: hnay, nay, mai, mốt, hôm kia, thứ 6, t6 tuần sau, 5/12; bỏ trống = hôm nay. p1 Cao, p2 Vừa, p3 Hơi thấp, p4 Thấp.',
-    script: 'Mỗi dòng: - tên [45m] [@every t5 19h] [until 15/1] [@daily 6h30] [@4/12 9h | @mai 9h] [!hạn] [p1-4] [#nhãn]. Sửa việc cũ: xoá Toán @5/1 · dời họp @mai => @t6 19h · sửa Toán => 1h30m · xong bcao · để sau đọc sách · vt hh = hóa học',
+    text: 'Mỗi dòng: ngày giờ phút việc [thời lượng] [p1-4] [hạn ...] [?] [// ghi chú]. Ví dụ: mai 9 30 làm bcao 1h p1 hạn 17h. Ngày: hnay, nay, mai, mốt, hôm kia, thứ 6, t6 tuần sau, 5/12; bỏ trống = hôm nay. p1 Cao, p2 Vừa, p3 Hơi thấp, p4 Thấp.',
+    script: 'Mỗi dòng: - tên [45m] [// ghi chú] [@every t5 19h] [until 15/1] [@daily 6h30] [@4/12 9h | @mai 9h] [!hạn] [p1-4] [#nhãn]. Sửa việc cũ: xoá Toán @5/1 · dời họp @mai => @t6 19h · sửa Toán => 1h30m · xong bcao · để sau đọc sách · vt hh = hóa học',
   };
   const showMode = () => {
     sh.querySelectorAll('#nhMode button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
@@ -231,7 +233,7 @@ export function openQuick() {
   });
 
   list.addEventListener('change', e => onEdit(e, list));
-  list.addEventListener('input', e => { if (e.target.dataset.k === 'title') onEdit(e, list); });
+  list.addEventListener('input', e => { if (e.target.dataset.k === 'title' || e.target.dataset.k === 'note') onEdit(e, list); });
 
   $('#nhClose').addEventListener('click', () => { lastInput = input.value; app.closeSheet(); });
 

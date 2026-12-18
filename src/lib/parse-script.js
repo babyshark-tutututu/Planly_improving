@@ -5,7 +5,7 @@
 // thì lấy vào ô tương ứng; chữ không khớp mẫu nào thì thuộc tên việc.
 import { newDraft, KIND } from './model.js';
 import { validate } from './validate.js';
-import { addDays, readWeekday, readDay, dayMonth, dayMonthYear, clock, duration, joinDateTime } from './dates.js';
+import { addDays, readWeekday, readDay, dayMonth, dayMonthYear, clock, duration, joinDateTime, splitNote } from './dates.js';
 import { expand, DEFAULT_ABBREV } from './abbrev.js';
 
 /** Đọc MỘT dòng Script, trả về một bản nháp. Dòng sai vẫn trả nháp, kèm errors. */
@@ -16,7 +16,9 @@ export function parseScript(line, now = new Date(), abbrevDict = DEFAULT_ABBREV)
   const f = d.fields;
   const err = msg => d.errors.push(msg);
 
-  let s = line.trim();
+  const sn = splitNote(line);
+  f.note = sn.note; if (sn.note) d.given.note = true;
+  let s = sn.line.trim();
   if (!s) { err('dòng trống'); return validate(d, now); }
   if (s === '-' || s.startsWith('- ')) s = s.slice(1).trim();
   else err('thiếu "- " ở đầu dòng');

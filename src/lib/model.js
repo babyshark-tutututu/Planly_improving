@@ -34,6 +34,7 @@ export function newDraft(source, raw) {
       date: null, hour: null, minute: null, title: '',
       dur: null, pri: ENV.DEFAULT_PRIORITY, deadline: null, untilDone: false,
       repeat: null, tags: [],
+      note: '',              // ghi chú (phần sau "//" trong dòng)
     },
     kind: KIND.FLEXIBLE,
     unknown: [],             // ô có '?' (tô vàng)

@@ -16,7 +16,7 @@
 // File này chỉ ĐỌC lệnh và TÌM việc khớp. Việc ghi vào lịch nằm ở app.html (applyCommand).
 import { newDraft } from './model.js';
 import { parseScript } from './parse-script.js';
-import { readDay, fold, addDays } from './dates.js';
+import { readDay, fold, addDays, splitNote } from './dates.js';
 import { expand, DEFAULT_ABBREV } from './abbrev.js';
 
 // Chữ đầu dòng (đã bỏ dấu) → lệnh. Cụm dài đặt trước để "xoá vt" không bị đọc thành "xoá".
@@ -73,7 +73,8 @@ export function parseCommand(line, now = new Date(), dict = DEFAULT_ABBREV) {
   const d = newDraft('lenh', line);
   const c = commandOf(line);
   if (!c) { d.errors.push('không phải lệnh'); return d; }
-  const w = split(line).slice(c.n);
+  // lệnh sửa: phần "//" bên phải = ghi chú mới; lệnh khác: bỏ ghi chú
+  const w = split(c.op === 'edit' ? line : splitNote(line).line).slice(c.n);
   d.cmd = { op: c.op };
 
   if (c.op === 'abbr' || c.op === 'unabbr') {

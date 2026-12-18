@@ -1839,6 +1839,14 @@ body.kb .fmtpop{bottom:calc(var(--kb,0px) + 60px)}
 }
 .block .bt{font-size:13.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .block .bm{font-size:11.5px;color:var(--text-2);margin-top:2px;font-variant-numeric:tabular-nums}
+/* Lịch Việt: dòng ghi chú nhỏ dưới tên */
+.block .bn,.drow .dn,.item .in{font-size:11.5px;line-height:1.3;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.block .bn{margin-top:1px}
+.drow .dn{display:block;font-size:12.5px;margin-top:2px}
+.item .in{font-size:12.5px;margin-top:2px}
+.block.short .bt{flex:0 0 auto;max-width:62%}
+.block.short .bn{flex:1 1 0}   /* khối ngắn: tên ưu tiên hiện đủ, ghi chú lấy chỗ còn lại */
+.block.done .bn{text-decoration:line-through}
 .block.short{padding-top:2px;padding-bottom:2px;flex-direction:row;align-items:center;gap:6px}
 .block.short .bm{margin-top:0}
 .block.urgent{box-shadow:inset 0 0 0 2px var(--red), 0 2px 10px rgba(255,59,48,.22)}
@@ -2209,7 +2217,7 @@ var WD=(function(){
   return out;
 })();
 var KEEP_DAYS=14;
-var BUILD='18.12 23:30'; if(BUILD.charAt(0)==='_') BUILD='dev';
+var BUILD='18.12 23:57'; if(BUILD.charAt(0)==='_') BUILD='dev';
 function isApp(){return !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));}
 /* Lịch Việt: 5 mức (thêm "Hơi thấp" giữa Thấp và Vừa): 0 Thấp, 1 Hơi thấp, 2 Vừa, 3 Cao, 4 Gấp */
 var PRI=[{n:tr('Низкий'),c:'var(--gray)'},{n:tr('Hơi thấp'),c:'color-mix(in srgb,var(--accent) 45%,var(--gray))'},
@@ -2601,6 +2609,8 @@ function renderTimeline(){
    Muốn khe to/nhỏ hơn thì đổi số này. */
 var BLOCK_GAP=3;
 function blockH(t){ return Math.max(t.dur*pxMin()-BLOCK_GAP,17); }
+/* Lịch Việt: ghi chú hiện nhỏ dưới tên việc (một dòng, dài thì "…"; bấm vào việc để xem đủ) */
+function noteLine(n){ return String(n).replace(/\s*\n\s*/g,' · ').trim(); }
 function blockHTML(t,l){
   l=l||{i:0,n:1};
   var top=(t.start-dayMin())*pxMin(), h=blockH(t);
@@ -2610,6 +2620,7 @@ function blockHTML(t,l){
   return '<div class="block'+(short?' short':'')+(t.done?' done':'')+(t.pri===URGENT?' urgent':'')+'" data-id="'+t.id+'" '+
     'style="top:'+top+'px;height:'+h+'px;left:'+left+';width:'+width+';--bar:'+PRI[t.pri].c+'">'+
     '<div class="bt">'+esc(t.title||tr('Без названия'))+'</div>'+
+    (t.note?'<div class="bn">'+esc(noteLine(t.note))+'</div>':'')+
     '<div class="bm">'+hhmm(t.start)+(short?'':' – '+hhmm(t.start+t.dur)+' · '+durStr(t.dur))+(t.seriesId?' ↻':'')+'</div>'+
     '<button class="bchk" data-act="done" aria-label="'+tr('Выполнено')+'"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button>'+
     '<div class="grip" aria-hidden="true"></div><div class="rz"></div></div>';
@@ -2641,7 +2652,8 @@ function rowHTML(t,over){
     '<span class="tm"><b>'+hhmm(t.start)+'</b><span>'+hhmm(t.start+t.dur)+'</span></span>'+
     '<span class="bar"></span>'+
     '<span class="dc"><span class="dt">'+esc(t.title||tr('Без названия'))+'</span>'+
-    '<span class="dm">'+durStr(t.dur)+(t.seriesId?' · ↻ '+tr('повтор'):'')+(t.folder?' · '+esc(folderName(t.folder)):'')+(over?' · <em>'+tr('пересечение')+'</em>':'')+(t.note?' · '+tr('есть заметка'):'')+'</span></span>'+
+    (t.note?'<span class="dn">'+esc(noteLine(t.note))+'</span>':'')+
+    '<span class="dm">'+durStr(t.dur)+(t.seriesId?' · ↻ '+tr('повтор'):'')+(t.folder?' · '+esc(folderName(t.folder)):'')+(over?' · <em>'+tr('пересечение')+'</em>':'')+'</span></span>'+
     '<button class="rchk" data-act="done" aria-label="'+tr('Выполнено')+'"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button></div>';
 }
 
@@ -2888,7 +2900,8 @@ function itemHTML(t){
   return '<div class="item'+(t.done?' done':'')+'" data-id="'+t.id+'">'+
     '<button class="chk" data-act="done"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button>'+
     '<div class="ic"><div class="it">'+(t.pri===URGENT?'<span class="urg">!</span>':'')+esc(t.title||tr('Без названия'))+'</div>'+
-    '<div class="im">'+durStr(t.dur)+(t.folder&&S.folderSel==='all'?' · '+esc(folderName(t.folder)):'')+(t.note?' · '+tr('есть заметка'):'')+'</div></div>'+
+    (t.note?'<div class="in">'+esc(noteLine(t.note))+'</div>':'')+
+    '<div class="im">'+durStr(t.dur)+(t.folder&&S.folderSel==='all'?' · '+esc(folderName(t.folder)):'')+'</div></div>'+
     '<button class="go" data-act="plan" title="'+tr('Запланировать')+'"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>';
 }
 
@@ -4355,6 +4368,7 @@ function applyCommand(d){
     var start=g.time?inDay(f.hour*60+(f.minute||0)):null;
     srs.forEach(function(sr){
       if(g.title) sr.title=f.title;
+      if(g.note) sr.note=f.note;
       if(g.dur) sr.dur=f.dur;
       if(g.time) sr.start=start;
       if(pri!=null) sr.pri=pri;
@@ -4368,6 +4382,7 @@ function applyCommand(d){
     tasks.forEach(function(t){
       if(t.seriesId) detachInstance(t);   /* sửa một buổi của lịch lặp → buổi đó thành việc riêng */
       if(g.title) t.title=f.title;
+      if(g.note) t.note=f.note;
       if(g.dur) t.dur=f.dur;
       if(pri!=null) t.pri=pri;
       if(g.date) t.date=f.date;
@@ -4389,11 +4404,11 @@ function addDrafts(drafts){
     if(back){ start+=1440; if(date) date=addDays(date,-1); }
     if(f.repeat){
       /* lịch lặp → chuỗi (series) của Planly; days: thứ Hai = 0 … Chủ nhật = 6 */
-      S.series.push(normalizeSeries({id:uid(),title:f.title,start:start==null?9*60:start,dur:dur,pri:pri,
+      S.series.push(normalizeSeries({id:uid(),title:f.title,note:f.note||'',start:start==null?9*60:start,dur:dur,pri:pri,
         kind:f.repeat.freq==='daily'?'daily':'week',days:f.repeat.weekday?[(f.repeat.weekday-1+(back?6:0))%7]:[],
         from:todayISO(),until:f.repeat.until,fixed:true}));
     }else{
-      S.tasks.push(normalize({id:uid(),title:f.title,date:date,start:date?start:null,dur:dur,pri:pri,
+      S.tasks.push(normalize({id:uid(),title:f.title,note:f.note||'',date:date,start:date?start:null,dur:dur,pri:pri,
         deadline:f.deadline,untilDone:f.untilDone,kind:d.kind}));
     }
     n++;

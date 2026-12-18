@@ -8,7 +8,7 @@
 import { newDraft, KIND } from './model.js';
 import { expand, DEFAULT_ABBREV } from './abbrev.js';
 import { validate } from './validate.js';
-import { addDays, dayMonth, clock, duration, joinDateTime, readDay } from './dates.js';
+import { addDays, dayMonth, clock, duration, joinDateTime, readDay, splitNote } from './dates.js';
 
 /** Chữ đầu dòng → 'YYYY-MM-DD'; '-' → null; không hiểu → undefined. (Chữ ngày đã được words() đổi sẵn ra YYYY-MM-DD.) */
 function readDate(tok) {
@@ -39,7 +39,7 @@ function words(line, now) {
 
 /** Dòng có đúng khung không (đúng thì đọc tại máy, khỏi gọi AI). */
 export function isFramed(line, now = new Date()) {
-  const w = words(line, now);
+  const w = words(splitNote(line).line, now);
   if (w.length < 3) return false;
   return readDate(w[0]) !== undefined && (w[1] === '-' || isNum(w[1]) || !!joinedClock(w[1]));
 }
@@ -49,7 +49,9 @@ export function parseText(line, now = new Date(), abbrevDict = DEFAULT_ABBREV) {
   const d = newDraft('text', line);
   d.kind = KIND.FLEXIBLE;
   const f = d.fields;
-  const w = words(line, now);
+  const sn = splitNote(line);      // phần sau "//" = ghi chú
+  f.note = sn.note;
+  const w = words(sn.line, now);
 
   // 1) Ngày
   const date = w.length ? readDate(w[0]) : undefined;

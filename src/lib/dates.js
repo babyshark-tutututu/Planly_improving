@@ -80,6 +80,16 @@ export function joinDateTime(date, c) {
   return date + 'T' + pad(c.hour) + ':' + pad(c.minute);
 }
 
+/**
+ * Tách ghi chú: phần sau "//" (đứng đầu dòng hoặc sau dấu cách) là ghi chú.
+ * 'Họp 1h // mang laptop' → { line: 'Họp 1h', note: 'mang laptop' }. Link kiểu https://… không bị tách.
+ */
+export function splitNote(line) {
+  const m = /(^|\s)\/\/(.*)$/.exec(line);
+  if (!m) return { line, note: '' };
+  return { line: line.slice(0, m.index), note: m[2].trim() };
+}
+
 // ---------------------------------------------------------------------------
 // Chữ chỉ ngày tiếng Việt (dùng chung cho Text và Script).
 // So khớp sau khi bỏ dấu (fold), nên gõ có dấu hay không dấu đều được:

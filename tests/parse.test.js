@@ -39,7 +39,7 @@ function checkShape(result) {
   const f = result.fields;
   for (const key of [
     'date', 'hour', 'minute', 'title', 'dur',
-    'pri', 'deadline', 'untilDone', 'repeat', 'tags'
+    'pri', 'deadline', 'untilDone', 'repeat', 'tags', 'note'
   ]) {
     eq(Object.prototype.hasOwnProperty.call(f, key), true, `fields có ${key}`);
   }
@@ -967,6 +967,22 @@ tests.push(
       eq(f('xoá Toán @7/12').tasks.map(t => t.id), ['b'], 'một buổi');
       eq(f('xoá họp').fuzzy, true, 'chỉ khớp một phần');
       eq(f('xoá không có').tasks.length, 0, 'không thấy');
+    }
+  }
+);
+
+// ---------- Ghi chú "//" (18/12) ----------
+tests.push(
+  {
+    name: 'Script + Text: phần sau "//" vào ghi chú, tên giữ ngắn',
+    run: () => {
+      checkValid(parseScript('- Đọc sách 1h @mai 9h // chương 3, ghi ý chính', NOW),
+        scriptFields({ date: '2026-12-02', hour: 9, minute: 0, dur: 60, note: 'chương 3, ghi ý chính' }));
+      checkValid(parseText('mai 9 30 đọc sách // mang bút', NOW), textFields({ note: 'mang bút' }));
+      checkValid(parseScript('- Đọc https://a.vn/x 1h', NOW), scriptFields({ title: 'Đọc https://a.vn/x', dur: 60, note: '' }));
+      const c = parseCommand('sửa Toán => // mang máy tính', NOW);
+      eq([c.errors, c.cmd.patch.fields.note, c.cmd.patch.given.note], [[], 'mang máy tính', true], 'sửa ghi chú');
+      eq(parseCommand('xoá Toán @5/12 // nghỉ', NOW).cmd.target.title, 'Toán', 'xoá bỏ ghi chú');
     }
   }
 );
